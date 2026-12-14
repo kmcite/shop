@@ -1,4 +1,4 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:bloc_pod/bloc_pod.dart';
 
 import '../models/shop_item_model.dart';
 import 'states/item_form_state.dart';
@@ -33,7 +33,8 @@ class ItemFormCubit extends Cubit<ItemFormState> {
   void setQuantity(String quantity) =>
       emit(state.copyWith(quantity: quantity, quantityError: null));
 
-  void setPhoto(String? imagePath) => emit(state.copyWith(imagePath: imagePath));
+  void setPhoto(String? imagePath) =>
+      emit(state.copyWith(imagePath: imagePath));
 
   void validateForSubmit() {
     final price = state.parsedPrice;
@@ -47,8 +48,7 @@ class ItemFormCubit extends Cubit<ItemFormState> {
         costPriceError: state.costPrice.trim().isEmpty
             ? 'Enter a cost'
             : (cost == null || cost < 0 ? 'Invalid cost' : null),
-        quantityError:
-            state.parsedQuantity == null ? 'Enter a quantity' : null,
+        quantityError: state.parsedQuantity == null ? 'Enter a quantity' : null,
       ),
     );
   }

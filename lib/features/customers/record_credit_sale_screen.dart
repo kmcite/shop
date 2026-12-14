@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter/material.dart';
-import 'package:shop/business/shop_cubit.dart';
+import 'package:flutter_pod/flutter_pod.dart';
+import 'package:shop/business/shop_pods.dart';
+import 'package:shop/ui/shop_ui.dart';
 
 import '../../models/customer_model.dart';
 import '../../models/sale_line_request.dart';
@@ -9,7 +9,7 @@ import '../../models/shop_item_model.dart';
 import '../../ui/format.dart';
 import '../../ui/item_photo.dart';
 import '../../ui/spacing.dart';
-import '../design/metro.dart';
+import '../widgets/app_back_button.dart';
 import '../widgets/search_field.dart';
 
 Future<bool?> openRecordCreditSale(
@@ -17,7 +17,7 @@ Future<bool?> openRecordCreditSale(
   required ShopCustomer customer,
 }) {
   return Navigator.of(context).push<bool>(
-    metroRoute(
+    ShopPageRoute(
       context: context,
       builder: (_) => RecordCreditSaleScreen(customer: customer),
     ),
@@ -89,7 +89,9 @@ class _RecordCreditSaleScreenState extends State<RecordCreditSaleScreen> {
     final paid =
         double.tryParse(_paidCtrl.text.trim().replaceAll(',', '')) ?? 0;
     setState(() => _saving = true);
-    final ok = await context.read<ShopCubit>().sellToCustomer(
+    final ok = await context
+        .read(shopCubitPod.notifier)
+        .sellToCustomer(
           customerId: widget.customer.id,
           lines: [
             for (final line in _lines)
@@ -109,20 +111,48 @@ class _RecordCreditSaleScreenState extends State<RecordCreditSaleScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final metro = MetroTheme.of(context);
-    final items = context.watch<ShopCubit>().state.items;
+    final theme = ShopTheme.of(context);
+    final shopTheme = ShopTheme.of(context);
+    final items = context.watch(shopCubitPod).items;
     final q = _query.toLowerCase();
     final filtered = q.isEmpty
         ? items
         : items.where((i) => i.name.toLowerCase().contains(q)).toList();
-    final remaining = (_saleTotal -
-            (double.tryParse(_paidCtrl.text.trim().replaceAll(',', '')) ?? 0))
-        .clamp(0.0, double.infinity);
+    final remaining =
+        (_saleTotal -
+                (double.tryParse(_paidCtrl.text.trim().replaceAll(',', '')) ??
+                    0))
+            .clamp(0.0, double.infinity);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('credit sale')),
-      body: Column(
+    return ShopPage(
+      title: const Padding(
+        padding: EdgeInsets.symmetric(horizontal: ShopSpacing.lg),
+        child: Text('credit sale'),
+      ),
+      padding: EdgeInsets.zero,
+      scrollable: false,
+      leading: const AppBackButton(),
+      bottomBar: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.xl,
+          AppSpacing.sm,
+          AppSpacing.xl,
+          AppSpacing.lg,
+        ),
+        child: SizedBox(
+          width: double.infinity,
+          child: ShopButton.accent(
+            onPressed: _saving || _lines.isEmpty ? null : _save,
+            style: const ShopButtonStyle(minimumSize: Size(0, 44)),
+            child: Text(
+              _lines.isEmpty
+                  ? 'Add items to sell'
+                  : 'Record sale · ${Format.money(_saleTotal)}',
+            ),
+          ),
+        ),
+      ),
+      child: Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -162,7 +192,7 @@ class _RecordCreditSaleScreenState extends State<RecordCreditSaleScreen> {
                   Text(
                     'on this sale',
                     style: theme.textTheme.labelLarge?.copyWith(
-                      color: metro.colors.mutedForeground,
+                      color: shopTheme.colors.mutedForeground,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -175,39 +205,45 @@ class _RecordCreditSaleScreenState extends State<RecordCreditSaleScreen> {
                     ),
                     const SizedBox(height: AppSpacing.sm),
                   ],
-                  MetroPanel(
+                  Container(
+                    color: ShopTheme.of(context).colors.surfaceVariant,
                     margin: EdgeInsets.zero,
                     child: Column(
                       children: [
                         _MoneyRow(
                           label: 'Sale total',
-                          value: formatMoney(_saleTotal),
+                          value: Format.money(_saleTotal),
                           emphasize: true,
                         ),
                         const SizedBox(height: AppSpacing.sm),
-                        MetroTextField(
+                        ShopTextField(
                           controller: _paidCtrl,
                           label: const Text('Paid now'),
                           placeholder: '0',
-                          prefix: const Icon(Icons.payments_outlined, size: 18),
+                          prefix: const Icon(
+                            ShopIcons.payments_outlined,
+                            size: 18,
+                          ),
                           keyboardType: const TextInputType.numberWithOptions(
                             decimal: true,
                           ),
                           inputFormatters: [
-                            FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                            FilteringTextInputFormatter.allow(
+                              RegExp(r'[0-9.]'),
+                            ),
                           ],
                           onChanged: (_) => setState(() {}),
                         ),
                         const SizedBox(height: AppSpacing.sm),
                         _MoneyRow(
                           label: 'Remains on credit',
-                          value: formatMoney(remaining.toDouble()),
+                          value: Format.money(remaining.toDouble()),
                           color: remaining > 0
-                              ? metro.colors.accent
-                              : metro.colors.success,
+                              ? shopTheme.colors.accent
+                              : shopTheme.colors.success,
                         ),
                         const SizedBox(height: AppSpacing.sm),
-                        MetroTextField(
+                        ShopTextField(
                           controller: _noteCtrl,
                           label: const Text('Note'),
                           placeholder: 'Optional',
@@ -220,7 +256,7 @@ class _RecordCreditSaleScreenState extends State<RecordCreditSaleScreen> {
                 Text(
                   'inventory',
                   style: theme.textTheme.labelLarge?.copyWith(
-                    color: metro.colors.mutedForeground,
+                    color: shopTheme.colors.mutedForeground,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -229,55 +265,35 @@ class _RecordCreditSaleScreenState extends State<RecordCreditSaleScreen> {
                   Text(
                     'No items match',
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      color: metro.colors.mutedForeground,
+                      color: shopTheme.colors.mutedForeground,
                     ),
                   )
                 else
                   for (final item in filtered)
-                    MetroListRow(
-                      title: item.name,
-                      subtitle:
-                          '${formatMoney(item.price)} · ${formatStock(item.quantity)}',
+                    ShopListTile(
+                      title: Text(item.name),
+                      subtitle: Text(
+                        '${Format.money(item.price)} · ${Format.stock(item.quantity)}',
+                      ),
                       leading: ItemPhoto(
                         imagePath: item.imagePath,
                         width: 40,
                         height: 40,
                       ),
                       trailing: Icon(
-                        Icons.add,
+                        ShopIcons.add,
                         color: item.quantity > 0
-                            ? metro.colors.accent
-                            : metro.colors.disabledForeground,
+                            ? shopTheme.colors.accent
+                            : shopTheme.colors.disabledForeground,
                       ),
-                      enabled: item.quantity > 0,
-                      onTap: item.quantity > 0 ? () => _addOrBump(item) : null,
+                      onPressed: item.quantity > 0
+                          ? () => _addOrBump(item)
+                          : null,
                     ),
               ],
             ),
           ),
         ],
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.xl,
-            AppSpacing.sm,
-            AppSpacing.xl,
-            AppSpacing.lg,
-          ),
-          child: SizedBox(
-            width: double.infinity,
-            child: MetroButton.accent(
-              onPressed: _saving || _lines.isEmpty ? null : _save,
-              style: const MetroButtonStyle(minimumSize: Size(0, 44)),
-              child: Text(
-                _lines.isEmpty
-                    ? 'Add items to sell'
-                    : 'Record sale · ${formatMoney(_saleTotal)}',
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -296,9 +312,10 @@ class _CreditSaleLineTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final metro = MetroTheme.of(context);
-    return MetroPanel(
+    final theme = ShopTheme.of(context);
+    final shopTheme = ShopTheme.of(context);
+    return Container(
+      color: ShopTheme.of(context).colors.surfaceVariant,
       margin: EdgeInsets.zero,
       padding: const EdgeInsets.all(AppSpacing.sm),
       child: Column(
@@ -314,8 +331,8 @@ class _CreditSaleLineTile extends StatelessWidget {
                   ),
                 ),
               ),
-              MetroIconButton(
-                icon: const Icon(Icons.close, size: 18),
+              ShopIconButton(
+                icon: const Icon(ShopIcons.close, size: 18),
                 onPressed: onRemove,
                 semanticLabel: 'Remove ${line.item.name}',
               ),
@@ -324,8 +341,8 @@ class _CreditSaleLineTile extends StatelessWidget {
           const SizedBox(height: AppSpacing.xs),
           Row(
             children: [
-              MetroIconButton(
-                icon: const Icon(Icons.remove, size: 18),
+              ShopIconButton(
+                icon: const Icon(ShopIcons.remove, size: 18),
                 onPressed: line.quantity <= 1
                     ? null
                     : () {
@@ -338,8 +355,8 @@ class _CreditSaleLineTile extends StatelessWidget {
                 '${line.quantity}',
                 style: theme.textTheme.titleMedium,
               ),
-              MetroIconButton(
-                icon: const Icon(Icons.add, size: 18),
+              ShopIconButton(
+                icon: const Icon(ShopIcons.add, size: 18),
                 onPressed: line.quantity >= line.item.quantity
                     ? null
                     : () {
@@ -350,9 +367,9 @@ class _CreditSaleLineTile extends StatelessWidget {
               ),
               const Spacer(),
               Text(
-                formatMoney(line.total),
+                Format.money(line.total),
                 style: theme.textTheme.titleMedium?.copyWith(
-                  color: metro.colors.accent,
+                  color: shopTheme.colors.accent,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -379,7 +396,7 @@ class _MoneyRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = ShopTheme.of(context);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -391,13 +408,14 @@ class _MoneyRow extends StatelessWidget {
         ),
         Text(
           value,
-          style: (emphasize
-                  ? theme.textTheme.titleLarge
-                  : theme.textTheme.titleMedium)
-              ?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: color,
-          ),
+          style:
+              (emphasize
+                      ? theme.textTheme.titleLarge
+                      : theme.textTheme.titleMedium)
+                  ?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: color,
+                  ),
         ),
       ],
     );

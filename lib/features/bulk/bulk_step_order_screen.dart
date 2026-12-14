@@ -1,11 +1,11 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter/material.dart';
-import 'package:shop/business/shop_cubit.dart';
+import 'package:flutter_pod/flutter_pod.dart';
+import 'package:shop/business/shop_pods.dart';
+import 'package:shop/ui/shop_ui.dart';
 
 import '../../models/bulk_shipment_model.dart';
-import '../../ui/format.dart' show formatBulkDate, formatMoney;
+import '../../ui/format.dart';
 import '../../ui/spacing.dart';
-import '../design/metro.dart';
+import '../widgets/app_back_button.dart';
 import '../widgets/bulk/bulk_ui.dart';
 
 /// Read-only view of the original bulk order (step 1).
@@ -20,14 +20,14 @@ class BulkStepOrderScreen extends StatelessWidget {
   final bool embedded;
 
   static Route<void> route(BuildContext context, String shipmentId) {
-    return metroRoute(
+    return ShopPageRoute(
       context: context,
       builder: (_) => BulkStepOrderScreen(shipmentId: shipmentId),
     );
   }
 
   BulkShipment? _bulk(BuildContext context) {
-    for (final b in context.watch<ShopCubit>().state.bulkShipments) {
+    for (final b in context.watch(shopCubitPod).bulkShipments) {
       if (b.id == shipmentId) return b;
     }
     return null;
@@ -37,13 +37,15 @@ class BulkStepOrderScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final bulk = _bulk(context);
     if (bulk == null) {
-      return Scaffold(
-        appBar: AppBar(),
-        body: const Center(child: Text('Bulk not found')),
+      return ShopPage(
+        padding: EdgeInsets.zero,
+        scrollable: false,
+        leading: const AppBackButton(),
+        child: const Center(child: Text('Bulk not found')),
       );
     }
 
-    final theme = Theme.of(context);
+    final theme = ShopTheme.of(context);
     final scheme = theme.colorScheme;
 
     return BulkFlowScaffold(
@@ -60,12 +62,15 @@ class BulkStepOrderScreen extends StatelessWidget {
                 _ReadOnlyRow(label: 'Seller', value: bulk.sellerLabel),
                 _ReadOnlyRow(
                   label: 'Agreed price',
-                  value: formatMoney(bulk.agreedPrice),
+                  value: Format.money(bulk.agreedPrice),
                 ),
-                _ReadOnlyRow(label: 'Promised quality', value: bulk.qualityNotes),
+                _ReadOnlyRow(
+                  label: 'Promised quality',
+                  value: bulk.qualityNotes,
+                ),
                 _ReadOnlyRow(
                   label: 'Ordered on',
-                  value: formatBulkDate(bulk.createdAt),
+                  value: Format.bulkDate(bulk.createdAt),
                 ),
               ],
             ),
@@ -109,7 +114,7 @@ class _ReadOnlyRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = ShopTheme.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
       child: Column(

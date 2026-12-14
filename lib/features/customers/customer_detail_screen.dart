@@ -1,11 +1,11 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter/material.dart';
-import 'package:shop/business/shop_cubit.dart';
+import 'package:flutter_pod/flutter_pod.dart';
+import 'package:shop/business/shop_pods.dart';
+import 'package:shop/ui/shop_ui.dart';
 
 import '../../models/customer_model.dart';
 import '../../ui/format.dart';
 import '../../ui/spacing.dart';
-import '../design/metro.dart';
+import '../widgets/app_back_button.dart';
 import 'customer_editor_sheet.dart';
 import 'record_credit_sale_screen.dart';
 import 'record_payment_sheet.dart';
@@ -16,7 +16,7 @@ class CustomerDetailScreen extends StatelessWidget {
   final String customerId;
 
   static Route<void> route(BuildContext context, String customerId) {
-    return metroRoute(
+    return ShopPageRoute(
       context: context,
       builder: (_) => CustomerDetailScreen(customerId: customerId),
     );
@@ -24,39 +24,50 @@ class CustomerDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final metro = MetroTheme.of(context);
-    final account = context.watch<ShopCubit>().state.accountFor(customerId);
+    final theme = ShopTheme.of(context);
+    final shopTheme = ShopTheme.of(context);
+    final account = context.watch(shopCubitPod).accountFor(customerId);
 
     if (account == null) {
-      return Scaffold(
-        appBar: AppBar(),
-        body: const MetroEmptyState(message: 'Customer not found'),
+      return ShopPage(
+        padding: EdgeInsets.zero,
+        scrollable: false,
+        leading: const AppBackButton(),
+        child: const Center(
+          child: Padding(
+            padding: EdgeInsets.all(AppSpacing.xl),
+            child: Text('Customer not found', textAlign: TextAlign.center),
+          ),
+        ),
       );
     }
 
     final remaining = account.remaining;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(account.customer.name.toLowerCase()),
-        actions: [
-          MetroIconButton(
-            icon: const Icon(Icons.edit_outlined, size: 20),
-            onPressed: () => openCustomerEditor(
-              context,
-              existing: account.customer,
-            ),
-            semanticLabel: 'Edit customer',
-          ),
-          MetroIconButton(
-            icon: const Icon(Icons.delete_outline, size: 20),
-            onPressed: () => _confirmDelete(context, account),
-            semanticLabel: 'Delete customer',
-          ),
-        ],
+    return ShopPage(
+      title: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: ShopSpacing.lg),
+        child: Text(account.customer.name.toLowerCase()),
       ),
-      body: ListView(
+      padding: EdgeInsets.zero,
+      scrollable: false,
+      leading: const AppBackButton(),
+      actions: [
+        ShopIconButton(
+          icon: const Icon(ShopIcons.edit_outlined, size: 20),
+          onPressed: () => openCustomerEditor(
+            context,
+            existing: account.customer,
+          ),
+          semanticLabel: 'Edit customer',
+        ),
+        ShopIconButton(
+          icon: const Icon(ShopIcons.delete_outline, size: 20),
+          onPressed: () => _confirmDelete(context, account),
+          semanticLabel: 'Delete customer',
+        ),
+      ],
+      child: ListView(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.lg,
           AppSpacing.md,
@@ -64,7 +75,8 @@ class CustomerDetailScreen extends StatelessWidget {
           AppSpacing.xxl,
         ),
         children: [
-          MetroPanel(
+          Container(
+            color: ShopTheme.of(context).colors.surfaceVariant,
             margin: EdgeInsets.zero,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -73,23 +85,23 @@ class CustomerDetailScreen extends StatelessWidget {
                   remaining > 0.005
                       ? 'still owes'
                       : remaining < -0.005
-                          ? 'credit on account'
-                          : 'settled',
+                      ? 'credit on account'
+                      : 'settled',
                   style: theme.textTheme.labelLarge?.copyWith(
-                    color: metro.colors.mutedForeground,
+                    color: shopTheme.colors.mutedForeground,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  formatMoney(remaining.abs()),
+                  Format.money(remaining.abs()),
                   style: theme.textTheme.displaySmall?.copyWith(
                     fontWeight: FontWeight.w200,
                     color: remaining > 0.005
-                        ? metro.colors.accent
+                        ? shopTheme.colors.accent
                         : remaining < -0.005
-                            ? metro.colors.success
-                            : metro.colors.foreground,
+                        ? shopTheme.colors.success
+                        : shopTheme.colors.foreground,
                   ),
                 ),
                 if (account.customer.note.isNotEmpty) ...[
@@ -97,7 +109,7 @@ class CustomerDetailScreen extends StatelessWidget {
                   Text(
                     account.customer.note,
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      color: metro.colors.mutedForeground,
+                      color: shopTheme.colors.mutedForeground,
                     ),
                   ),
                 ],
@@ -105,16 +117,16 @@ class CustomerDetailScreen extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: _StatChip(
+                      child: _StatBadge(
                         label: 'sold',
-                        value: formatMoney(account.totalSold),
+                        value: Format.money(account.totalSold),
                       ),
                     ),
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
-                      child: _StatChip(
+                      child: _StatBadge(
                         label: 'paid',
-                        value: formatMoney(account.totalPaid),
+                        value: Format.money(account.totalPaid),
                       ),
                     ),
                   ],
@@ -126,23 +138,23 @@ class CustomerDetailScreen extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: MetroButton.accent(
+                child: ShopButton.accent(
                   onPressed: () => openRecordCreditSale(
                     context,
                     customer: account.customer,
                   ),
-                  style: const MetroButtonStyle(minimumSize: Size(0, 44)),
+                  style: const ShopButtonStyle(minimumSize: Size(0, 44)),
                   child: const Text('Credit sale'),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
-                child: MetroButton(
+                child: ShopButton(
                   onPressed: () => openRecordPayment(
                     context,
                     account: account,
                   ),
-                  style: const MetroButtonStyle(minimumSize: Size(0, 44)),
+                  style: const ShopButtonStyle(minimumSize: Size(0, 44)),
                   child: const Text('Payment'),
                 ),
               ),
@@ -152,15 +164,23 @@ class CustomerDetailScreen extends StatelessWidget {
           Text(
             'ledger',
             style: theme.textTheme.labelLarge?.copyWith(
-              color: metro.colors.mutedForeground,
+              color: shopTheme.colors.mutedForeground,
               fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
           if (account.entries.isEmpty)
-            MetroEmptyState(
-              message: 'No sales or payments yet. Record a credit sale to start.',
+            Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
+              child: Center(
+                child: Text(
+                  'No sales or payments yet. Record a credit sale to start.',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: shopTheme.colors.mutedForeground,
+                  ),
+                ),
+              ),
             )
           else
             for (final entry in account.entries) ...[
@@ -176,52 +196,58 @@ class CustomerDetailScreen extends StatelessWidget {
     BuildContext context,
     CustomerAccount account,
   ) async {
-    final yes = await showMetroDialog<bool>(
+    final yes = await showShopDialog<bool>(
       context: context,
-      title: 'Remove ${account.customer.name}?',
-      message: account.entries.isEmpty
-          ? 'This customer has no ledger history.'
-          : 'This deletes ${account.entries.length} ledger '
-              'entries. Inventory sales history stays.',
-      actions: [
-        MetroDialogAction(
-          label: 'Keep',
-          onPressed: () => Navigator.pop(context, false),
+      barrierDismissible: true,
+      barrierLabel: 'Dismiss',
+      builder: (ctx) => ShopDialog(
+        title: Text('Remove ${account.customer.name}?'),
+        content: Text(
+          account.entries.isEmpty
+              ? 'This customer has no ledger history.'
+              : 'This deletes ${account.entries.length} ledger '
+                    'entries. Inventory sales history stays.',
         ),
-        MetroDialogAction(
-          label: 'Delete',
-          accent: true,
-          destructive: true,
-          onPressed: () => Navigator.pop(context, true),
-        ),
-      ],
+        actions: [
+          ShopButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Keep'),
+          ),
+          ShopButton.accent(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
     );
     if (yes != true || !context.mounted) return;
-    await context.read<ShopCubit>().deleteCustomer(account.customer.id);
+    await context
+        .read(shopCubitPod.notifier)
+        .deleteCustomer(account.customer.id);
     if (context.mounted) Navigator.of(context).pop();
   }
 }
 
-class _StatChip extends StatelessWidget {
-  const _StatChip({required this.label, required this.value});
+class _StatBadge extends StatelessWidget {
+  const _StatBadge({required this.label, required this.value});
 
   final String label;
   final String value;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final metro = MetroTheme.of(context);
+    final theme = ShopTheme.of(context);
+    final shopTheme = ShopTheme.of(context);
     return Container(
       padding: const EdgeInsets.all(AppSpacing.sm),
-      color: metro.colors.surface,
+      color: shopTheme.colors.surface,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             label,
             style: theme.textTheme.labelSmall?.copyWith(
-              color: metro.colors.mutedForeground,
+              color: shopTheme.colors.mutedForeground,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -245,12 +271,13 @@ class _LedgerTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final metro = MetroTheme.of(context);
+    final theme = ShopTheme.of(context);
+    final shopTheme = ShopTheme.of(context);
     final isSale = entry.isSale;
     final amount = isSale ? entry.saleTotal : entry.amount;
 
-    return MetroPanel(
+    return Container(
+      color: ShopTheme.of(context).colors.surfaceVariant,
       margin: EdgeInsets.zero,
       padding: const EdgeInsets.all(AppSpacing.md),
       child: Column(
@@ -259,13 +286,27 @@ class _LedgerTile extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              MetroBadge(
-                icon: isSale
-                    ? Icons.shopping_bag_outlined
-                    : Icons.payments_outlined,
-                size: 36,
-                filled: false,
-                color: isSale ? metro.colors.accent : metro.colors.success,
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  border: Border.all(
+                    color: isSale
+                        ? shopTheme.colors.accent
+                        : shopTheme.colors.success,
+                    width: 1.5,
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  isSale
+                      ? ShopIcons.shopping_bag_outlined
+                      : ShopIcons.payments_outlined,
+                  size: 18,
+                  color: isSale
+                      ? shopTheme.colors.accent
+                      : shopTheme.colors.success,
+                ),
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
@@ -280,19 +321,21 @@ class _LedgerTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      formatBulkDate(entry.createdAt),
+                      Format.bulkDate(entry.createdAt),
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: metro.colors.mutedForeground,
+                        color: shopTheme.colors.mutedForeground,
                       ),
                     ),
                   ],
                 ),
               ),
               Text(
-                '${isSale ? '+' : '−'}${formatMoney(amount)}',
+                '${isSale ? '+' : '−'}${Format.money(amount)}',
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: isSale ? metro.colors.accent : metro.colors.success,
+                  color: isSale
+                      ? shopTheme.colors.accent
+                      : shopTheme.colors.success,
                 ),
               ),
             ],
@@ -311,9 +354,9 @@ class _LedgerTile extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      formatMoney(line.total),
+                      Format.money(line.total),
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: metro.colors.mutedForeground,
+                        color: shopTheme.colors.mutedForeground,
                       ),
                     ),
                   ],
@@ -325,7 +368,7 @@ class _LedgerTile extends StatelessWidget {
             Text(
               entry.note,
               style: theme.textTheme.bodySmall?.copyWith(
-                color: metro.colors.mutedForeground,
+                color: shopTheme.colors.mutedForeground,
                 fontStyle: FontStyle.italic,
               ),
             ),

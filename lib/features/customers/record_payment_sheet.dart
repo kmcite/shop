@@ -1,19 +1,19 @@
 import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter/material.dart';
-import 'package:shop/business/shop_cubit.dart';
+import 'package:flutter_pod/flutter_pod.dart';
+import 'package:shop/business/shop_pods.dart';
+import 'package:shop/ui/shop_ui.dart';
 
 import '../../models/customer_model.dart';
 import '../../ui/format.dart';
 import '../../ui/spacing.dart';
-import '../design/metro.dart';
+import '../widgets/app_back_button.dart';
 
 Future<bool?> openRecordPayment(
   BuildContext context, {
   required CustomerAccount account,
 }) {
   return Navigator.of(context).push<bool>(
-    metroRoute(
+    ShopPageRoute(
       context: context,
       builder: (_) => RecordPaymentScreen(account: account),
     ),
@@ -39,7 +39,9 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
     super.initState();
     final owing = widget.account.remaining;
     _amount = TextEditingController(
-      text: owing > 0 ? owing.toStringAsFixed(owing == owing.roundToDouble() ? 0 : 2) : '',
+      text: owing > 0
+          ? owing.toStringAsFixed(owing == owing.roundToDouble() ? 0 : 2)
+          : '',
     );
     _note = TextEditingController();
   }
@@ -55,13 +57,15 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
     if (_saving) return;
     final amount = double.tryParse(_amount.text.trim().replaceAll(',', ''));
     if (amount == null || amount <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter a valid payment amount')),
+      ShopScaffoldMessenger.of(context).showSnackBar(
+        const ShopSnackBar(content: Text('Enter a valid payment amount')),
       );
       return;
     }
     setState(() => _saving = true);
-    final ok = await context.read<ShopCubit>().recordCustomerPayment(
+    final ok = await context
+        .read(shopCubitPod.notifier)
+        .recordCustomerPayment(
           customerId: widget.account.customer.id,
           amount: amount,
           note: _note.text,
@@ -73,13 +77,35 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final metro = MetroTheme.of(context);
+    final theme = ShopTheme.of(context);
+    final shopTheme = ShopTheme.of(context);
     final owing = widget.account.remaining;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('record payment')),
-      body: ListView(
+    return ShopPage(
+      title: const Padding(
+        padding: EdgeInsets.symmetric(horizontal: ShopSpacing.lg),
+        child: Text('record payment'),
+      ),
+      padding: EdgeInsets.zero,
+      scrollable: false,
+      leading: const AppBackButton(),
+      bottomBar: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.xl,
+          AppSpacing.sm,
+          AppSpacing.xl,
+          AppSpacing.lg,
+        ),
+        child: SizedBox(
+          width: double.infinity,
+          child: ShopButton.accent(
+            onPressed: _saving ? null : _save,
+            style: const ShopButtonStyle(minimumSize: Size(0, 44)),
+            child: const Text('Save payment'),
+          ),
+        ),
+      ),
+      child: ListView(
         padding: AppSpacing.sheet,
         children: [
           Text(
@@ -91,20 +117,20 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
           const SizedBox(height: AppSpacing.xs),
           Text(
             owing > 0.005
-                ? 'Currently owes ${formatMoney(owing)}'
+                ? 'Currently owes ${Format.money(owing)}'
                 : owing < -0.005
-                    ? 'Has ${formatMoney(-owing)} credit'
-                    : 'Balance is settled',
+                ? 'Has ${Format.money(-owing)} credit'
+                : 'Balance is settled',
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: metro.colors.mutedForeground,
+              color: shopTheme.colors.mutedForeground,
             ),
           ),
           const SizedBox(height: AppSpacing.xl),
-          MetroTextField(
+          ShopTextField(
             controller: _amount,
             label: const Text('Amount received'),
             placeholder: '0',
-            prefix: const Icon(Icons.payments_outlined, size: 18),
+            prefix: const Icon(ShopIcons.payments_outlined, size: 18),
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [
               FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
@@ -115,7 +141,7 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
             const SizedBox(height: AppSpacing.sm),
             Align(
               alignment: Alignment.centerLeft,
-              child: MetroButton(
+              child: ShopButton(
                 onPressed: () {
                   _amount.text = owing == owing.roundToDouble()
                       ? owing.toStringAsFixed(0)
@@ -124,37 +150,19 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
                     offset: _amount.text.length,
                   );
                 },
-                style: const MetroButtonStyle(minimumSize: Size(0, 36)),
-                child: Text('Pay full · ${formatMoney(owing)}'),
+                style: const ShopButtonStyle(minimumSize: Size(0, 36)),
+                child: Text('Pay full · ${Format.money(owing)}'),
               ),
             ),
           ],
           const SizedBox(height: AppSpacing.lg),
-          MetroTextField(
+          ShopTextField(
             controller: _note,
             label: const Text('Note'),
             placeholder: 'Cash, transfer, partial… (optional)',
-            prefix: const Icon(Icons.notes_outlined, size: 18),
+            prefix: const Icon(ShopIcons.notes_outlined, size: 18),
           ),
         ],
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.xl,
-            AppSpacing.sm,
-            AppSpacing.xl,
-            AppSpacing.lg,
-          ),
-          child: SizedBox(
-            width: double.infinity,
-            child: MetroButton.accent(
-              onPressed: _saving ? null : _save,
-              style: const MetroButtonStyle(minimumSize: Size(0, 44)),
-              child: const Text('Save payment'),
-            ),
-          ),
-        ),
       ),
     );
   }

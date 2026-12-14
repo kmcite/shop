@@ -1,7 +1,7 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter/material.dart';
-import 'package:shop/business/sell_cart_cubit.dart';
-import 'package:shop/business/shop_cubit.dart';
+import 'package:flutter_pod/flutter_pod.dart';
+import 'package:shop/business/shop_pods.dart';
+import 'package:shop/ui/shop_ui.dart';
+
 import '../../ui/format.dart';
 import '../../ui/spacing.dart';
 
@@ -11,7 +11,7 @@ class SellCartBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cart = context.watch<SellCartCubit>().state;
+    final cart = context.watch(sellCartCubitPod);
     if (cart.isEmpty) return const SizedBox.shrink();
 
     var total = 0.0;
@@ -19,9 +19,10 @@ class SellCartBar extends StatelessWidget {
       total += line.unitPrice * line.quantity;
     }
 
-    return Material(
-      elevation: 8,
-      color: Theme.of(context).colorScheme.surfaceContainerHigh,
+    final theme = ShopTheme.of(context);
+    return ShopSurface(
+      color: theme.colorScheme.surfaceContainerHigh,
+      border: Border(top: BorderSide(color: theme.colors.border)),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.lg,
@@ -38,24 +39,27 @@ class SellCartBar extends StatelessWidget {
                 children: [
                   Text(
                     '${cart.itemTypeCount} type${cart.itemTypeCount == 1 ? '' : 's'} · ${cart.unitCount} units',
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                    style: ShopTheme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   Text(
-                    formatMoney(total),
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Theme.of(context).colorScheme.primary,
-                          fontWeight: FontWeight.w800,
-                        ),
+                    Format.money(total),
+                    style: ShopTheme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: ShopTheme.of(context).colorScheme.primary,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ],
               ),
             ),
-            FilledButton(
-              onPressed: () => context.read<ShopCubit>().completeSellCartFlow(
-                    context.read<SellCartCubit>(),
+            ShopButton.accent(
+              onPressed: () => context
+                  .read(shopCubitPod.notifier)
+                  .completeSellCartFlow(
+                    context.read(sellCartCubitPod.notifier),
                   ),
+              style: const ShopButtonStyle(minimumSize: Size(0, 44)),
               child: const Text('Review & sell'),
             ),
           ],

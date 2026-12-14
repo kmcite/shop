@@ -1,8 +1,7 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:shop/ui/shop_ui.dart';
 
-import '../features/design/metro.dart';
 import '../models/shop_item_model.dart';
 
 /// Shows an item's photo when [imagePath] points to a readable file,
@@ -35,7 +34,7 @@ class ItemPhoto extends StatelessWidget {
         Container(
           width: width,
           height: height,
-          color: MetroTheme.of(context).surfaceColor,
+          color: ShopTheme.of(context).colors.surface,
         );
 
     if (path == null) return placeholder();
@@ -53,7 +52,7 @@ class ItemPhoto extends StatelessWidget {
   }
 }
 
-/// Sharp Metro photo tile with letter badge fallback — used on list rows.
+/// Sharp Shop photo tile with letter badge fallback — used on list rows.
 class ItemPhotoBadge extends StatelessWidget {
   const ItemPhotoBadge({
     super.key,
@@ -66,7 +65,7 @@ class ItemPhotoBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final metro = MetroTheme.of(context);
+    final shopTheme = ShopTheme.of(context);
     final name = item.name;
     final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
 
@@ -80,16 +79,16 @@ class ItemPhotoBadge extends StatelessWidget {
         height: size,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.zero,
-          color: metro.colors.accent.withValues(alpha: 0.12),
-          border: Border.all(color: metro.colors.accent, width: 1.5),
+          color: shopTheme.colors.accent.withValues(alpha: 0.12),
+          border: Border.all(color: shopTheme.colors.accent, width: 1.5),
         ),
         child: Center(
           child: Text(
             initial,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: metro.colors.accent,
-                ),
+            style: ShopTheme.of(context).textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+              color: shopTheme.colors.accent,
+            ),
           ),
         ),
       ),

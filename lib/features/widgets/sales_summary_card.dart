@@ -1,20 +1,20 @@
 /// "Sales so far" panel: today's take, all-time revenue, units and profit.
 library;
 
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter/material.dart';
-import 'package:shop/business/shop_cubit.dart';
+import 'package:flutter_pod/flutter_pod.dart';
+import 'package:shop/business/shop_pods.dart';
+import 'package:shop/ui/shop_ui.dart';
+
 import '../../ui/format.dart';
-import '../design/metro.dart';
 
 class SalesSummaryCard extends StatelessWidget {
   const SalesSummaryCard({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final subtle = MetroTheme.of(context).colors.mutedForeground;
-    final sales = context.watch<ShopCubit>().state.sales;
+    final theme = ShopTheme.of(context);
+    final subtle = ShopTheme.of(context).colors.mutedForeground;
+    final sales = context.watch(shopCubitPod).sales;
 
     final now = DateTime.now();
     var revenue = 0.0;
@@ -35,15 +35,16 @@ class SalesSummaryCard extends StatelessWidget {
       }
     }
 
-    return MetroPanel(
+    return Container(
+      color: ShopTheme.of(context).colors.surfaceVariant,
       margin: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(Icons.payments_outlined, size: 18, color: subtle),
-              const SizedBox(width: MetroSpacing.xs),
+              Icon(ShopIcons.payments_outlined, size: 18, color: subtle),
+              const SizedBox(width: ShopSpacing.xs),
               Expanded(
                 child: Text(
                   'sales',
@@ -59,7 +60,7 @@ class SalesSummaryCard extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: MetroSpacing.sm),
+          const SizedBox(height: ShopSpacing.sm),
           if (sales.isEmpty)
             Text(
               'no sales yet — completed sales will add up here.',
@@ -67,24 +68,24 @@ class SalesSummaryCard extends StatelessWidget {
             )
           else ...[
             Text(
-              formatMoney(revenue),
+              Format.money(revenue),
               style: theme.textTheme.headlineMedium?.copyWith(
                 fontWeight: FontWeight.w200,
-                color: MetroColors.cyan,
+                color: ShopColors.cyan,
               ),
             ),
             Text(
               'all-time revenue',
               style: theme.textTheme.bodySmall?.copyWith(color: subtle),
             ),
-            const SizedBox(height: MetroSpacing.sm),
-            const Divider(height: 1),
-            const SizedBox(height: MetroSpacing.sm),
+            const SizedBox(height: ShopSpacing.sm),
+            const ShopDivider(height: 1),
+            const SizedBox(height: ShopSpacing.sm),
             Row(
               children: [
                 _SalesStat(
                   label: 'today',
-                  value: formatMoney(todayTotal),
+                  value: Format.money(todayTotal),
                   hint: '$todayCount sale${todayCount == 1 ? '' : 's'}',
                 ),
                 _SalesStat(
@@ -93,10 +94,8 @@ class SalesSummaryCard extends StatelessWidget {
                 ),
                 _SalesStat(
                   label: 'est. profit',
-                  value: profit != 0 ? formatMoney(profit) : '—',
-                  tint: profit < 0
-                      ? theme.colorScheme.error
-                      : MetroColors.cyan,
+                  value: profit != 0 ? Format.money(profit) : '—',
+                  tint: profit < 0 ? theme.colorScheme.error : ShopColors.cyan,
                 ),
               ],
             ),
@@ -122,8 +121,8 @@ class _SalesStat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final subtle = MetroTheme.of(context).colors.mutedForeground;
+    final theme = ShopTheme.of(context);
+    final subtle = ShopTheme.of(context).colors.mutedForeground;
 
     return Expanded(
       child: Column(
@@ -133,7 +132,7 @@ class _SalesStat extends StatelessWidget {
             label,
             style: theme.textTheme.bodySmall?.copyWith(color: subtle),
           ),
-          const SizedBox(height: MetroSpacing.xxs),
+          const SizedBox(height: ShopSpacing.xxs),
           Text(
             value,
             maxLines: 1,

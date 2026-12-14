@@ -1,16 +1,12 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter/material.dart';
-import 'package:metro_ui/metro_ui.dart';
-import 'package:shop/business/shop_cubit.dart';
+import 'package:flutter_pod/flutter_pod.dart';
+import 'package:shop/business/shop_pods.dart';
+import 'package:shop/ui/shop_ui.dart';
 
 import '../../ui/app_theme.dart';
-import 'app_router.dart';
 import 'shop_root_screen.dart';
 
 class ShopApplication extends StatefulWidget {
-  const ShopApplication({super.key, required this.router});
-
-  final AppRouter router;
+  const ShopApplication({super.key});
 
   @override
   State<ShopApplication> createState() => _ShopApplicationState();
@@ -22,7 +18,7 @@ class _ShopApplicationState extends State<ShopApplication> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final shop = context.read<ShopCubit>();
+      final shop = context.read(shopCubitPod.notifier);
       if (!shop.state.bootstraped) {
         shop.initialize();
       }
@@ -31,24 +27,33 @@ class _ShopApplicationState extends State<ShopApplication> {
 
   @override
   Widget build(BuildContext context) {
-    final themeMode = context.watch<ShopCubit>().state.themeMode;
-    return MaterialApp(
+    final mode = context.watch(shopCubitPod).themeMode;
+    final themeMode = switch (mode) {
+      ShopThemeMode.system => ThemeMode.system,
+      ShopThemeMode.light => ThemeMode.light,
+      ShopThemeMode.dark => ThemeMode.dark,
+    };
+    return MacosApp(
       debugShowCheckedModeBanner: false,
       title: 'Shop',
-      navigatorKey: widget.router.navigatorKey,
-      theme: buildShopTheme(Brightness.light),
-      darkTheme: buildShopTheme(Brightness.dark),
+      navigatorKey: context.read(appRouterPod).navigatorKey,
+      home: const ShopRootScreen(),
       themeMode: themeMode,
+      theme: buildShopTheme(Brightness.light).toMacosTheme(),
+      darkTheme: buildShopTheme(Brightness.dark).toMacosTheme(),
       builder: (context, child) {
-        final brightness = Theme.of(context).brightness;
-        return MetroTheme(
+        final brightness = switch (mode) {
+          ShopThemeMode.dark => Brightness.dark,
+          ShopThemeMode.light => Brightness.light,
+          ShopThemeMode.system => MediaQuery.platformBrightnessOf(context),
+        };
+        return ShopTheme(
           data: brightness == Brightness.dark
-              ? MetroThemeData.dark(accentColor: MetroColors.cyan)
-              : MetroThemeData.light(accentColor: MetroColors.cyan),
+              ? ShopThemeData.dark(accentColor: ShopColors.cyan)
+              : ShopThemeData.light(accentColor: ShopColors.cyan),
           child: child ?? const SizedBox.shrink(),
         );
       },
-      home: const ShopRootScreen(),
     );
   }
 }

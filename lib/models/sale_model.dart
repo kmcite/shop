@@ -24,14 +24,14 @@ class SaleLine {
       costPrice > 0 ? (unitPrice - costPrice) * quantity : null;
 
   Map<String, dynamic> toJson() => {
-        'itemId': itemId,
-        'itemName': itemName,
-        'unitPrice': unitPrice,
-        'listPrice': listPrice,
-        'costPrice': costPrice,
-        'quantity': quantity,
-        'total': total,
-      };
+    'itemId': itemId,
+    'itemName': itemName,
+    'unitPrice': unitPrice,
+    'listPrice': listPrice,
+    'costPrice': costPrice,
+    'quantity': quantity,
+    'total': total,
+  };
 
   static SaleLine fromJson(Map<String, dynamic> json) {
     return SaleLine(
@@ -130,9 +130,9 @@ class ShopSale {
   }
 
   Map<String, dynamic> toData() => {
-        'soldAt': soldAt.toIso8601String(),
-        'lines': lines.map((l) => l.toJson()).toList(),
-        'total': total,
-        'quantity': quantity,
-      };
+    'soldAt': soldAt.toIso8601String(),
+    'lines': lines.map((l) => l.toJson()).toList(),
+    'total': total,
+    'quantity': quantity,
+  };
 }

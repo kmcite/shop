@@ -1,18 +1,16 @@
 /// "Buy bulk" screen: scrollable portrait list for inventory management.
 library;
 
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter/material.dart';
-import 'package:shop/business/shop_cubit.dart';
+import 'package:flutter_pod/flutter_pod.dart';
+import 'package:shop/business/shop_pods.dart';
+import 'package:shop/ui/shop_ui.dart';
 
 import '../../models/shop_item_model.dart';
 import '../../ui/spacing.dart';
-import '../design/metro.dart';
 import '../widgets/bulk_shipment_card.dart';
 import '../widgets/empty_views.dart';
 import '../widgets/search_field.dart';
 import '../widgets/stock_item_tile.dart';
-import '../widgets/summary_strip.dart';
 
 enum _StockFilter { all, low, out }
 
@@ -28,9 +26,9 @@ class _StockScreenState extends State<StockScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = ShopTheme.of(context);
     final scheme = theme.colorScheme;
-    final shopState = context.watch<ShopCubit>().state;
+    final shopState = context.watch(shopCubitPod);
     final activeBulks = shopState.activeBulkShipments;
     final all = shopState.items;
     final searched = shopState.filteredItems;
@@ -39,8 +37,9 @@ class _StockScreenState extends State<StockScreen> {
     final lowCount = all.where((i) => i.inStock && i.quantity <= 3).length;
     final outCount = all.where((i) => !i.inStock).length;
 
-    return MetroRefresh(
-      onRefresh: () => context.read<ShopCubit>().refreshInventoryFlow(),
+    return ShopRefreshIndicator(
+      onRefresh: () =>
+          context.read(shopCubitPod.notifier).refreshInventoryFlow(),
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(
           parent: BouncingScrollPhysics(),
@@ -57,23 +56,57 @@ class _StockScreenState extends State<StockScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const SummaryStrip(),
                   const SizedBox(height: AppSpacing.lg),
-                  Row(
+                  Text(
+                    'Bulks',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.sm,
                     children: [
-                      Expanded(
-                        child: Text(
-                          'Bulks',
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
+                      ShopButton.accent(
+                        onPressed: () => context
+                            .read(shopCubitPod.notifier)
+                            .startBulkFlow(
+                              context.read(bulkOrderDraftCubitPod.notifier),
+                            ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(ShopIcons.add_shopping_cart_outlined, size: 18),
+                            SizedBox(width: ShopSpacing.xxs),
+                            Text('new bulk'),
+                          ],
                         ),
                       ),
-                      TextButton.icon(
+                      ShopButton(
                         onPressed: () =>
-                            context.read<ShopCubit>().openBulkHistory(),
-                        icon: const Icon(Icons.history, size: 20),
-                        label: const Text('History'),
+                            context.read(shopCubitPod.notifier).addItemFlow(),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(ShopIcons.add, size: 18),
+                            SizedBox(width: ShopSpacing.xxs),
+                            Text('add item'),
+                          ],
+                        ),
+                      ),
+                      ShopButton(
+                        onPressed: () => context
+                            .read(shopCubitPod.notifier)
+                            .openBulkHistory(),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(ShopIcons.history, size: 18),
+                            SizedBox(width: ShopSpacing.xxs),
+                            Text('history'),
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -91,8 +124,9 @@ class _StockScreenState extends State<StockScreen> {
                         padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                         child: BulkShipmentCard(
                           shipment: b,
-                          onTap: () =>
-                              context.read<ShopCubit>().openBulkShipment(b.id),
+                          onTap: () => context
+                              .read(shopCubitPod.notifier)
+                              .openBulkShipment(b.id),
                         ),
                       ),
                     ),
@@ -101,7 +135,7 @@ class _StockScreenState extends State<StockScreen> {
                   SearchField(
                     query: shopState.searchQuery,
                     onChanged: (v) =>
-                        context.read<ShopCubit>().setSearchQuery(v),
+                        context.read(shopCubitPod.notifier).setSearchQuery(v),
                   ),
                   if (all.isNotEmpty) ...[
                     const SizedBox(height: AppSpacing.md),
@@ -134,8 +168,9 @@ class _StockScreenState extends State<StockScreen> {
               child: shopState.searchQuery.isNotEmpty
                   ? NoSearchResults(
                       query: shopState.searchQuery,
-                      onClear: () =>
-                          context.read<ShopCubit>().setSearchQuery(''),
+                      onClear: () => context
+                          .read(shopCubitPod.notifier)
+                          .setSearchQuery(''),
                     )
                   : _FilteredEmptyStock(
                       filter: _filter,
@@ -153,16 +188,20 @@ class _StockScreenState extends State<StockScreen> {
               ),
               sliver: SliverList.separated(
                 itemCount: items.length,
-                separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
+                separatorBuilder: (_, _) =>
+                    const SizedBox(height: AppSpacing.sm),
                 itemBuilder: (context, index) {
                   final item = items[index];
                   return StockItemTile(
                     item: item,
-                    onEdit: () => context.read<ShopCubit>().editItemFlow(item),
-                    onRestock: () =>
-                        context.read<ShopCubit>().restockItemFlow(item),
-                    onDelete: () =>
-                        context.read<ShopCubit>().deleteItemFlow(item),
+                    onEdit: () =>
+                        context.read(shopCubitPod.notifier).editItemFlow(item),
+                    onRestock: () => context
+                        .read(shopCubitPod.notifier)
+                        .restockItemFlow(item),
+                    onDelete: () => context
+                        .read(shopCubitPod.notifier)
+                        .deleteItemFlow(item),
                   );
                 },
               ),
@@ -209,13 +248,27 @@ class _StockFilterChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MetroPivotBar<_StockFilter>(
-      selected: filter,
-      onSelected: onChanged,
-      options: [
-        const MetroPivotOption(value: _StockFilter.all, label: 'all'),
-        MetroPivotOption(value: _StockFilter.low, label: 'low ($lowCount)'),
-        MetroPivotOption(value: _StockFilter.out, label: 'out ($outCount)'),
+    return Row(
+      children: [
+        for (final (value, label) in [
+          (_StockFilter.all, 'all'),
+          (_StockFilter.low, 'low ($lowCount)'),
+          (_StockFilter.out, 'out ($outCount)'),
+        ])
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(right: ShopSpacing.xs),
+              child: value == filter
+                  ? ShopButton.accent(
+                      onPressed: () => onChanged(value),
+                      child: Text(label),
+                    )
+                  : ShopButton(
+                      onPressed: () => onChanged(value),
+                      child: Text(label),
+                    ),
+            ),
+          ),
       ],
     );
   }
@@ -232,7 +285,7 @@ class _FilteredEmptyStock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = ShopTheme.of(context);
     final message = switch (filter) {
       _StockFilter.low => 'No low-stock items — shelves look healthy.',
       _StockFilter.out => 'Nothing is out of stock right now.',
@@ -246,7 +299,7 @@ class _FilteredEmptyStock extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
-              Icons.check_circle_outline,
+              ShopIcons.check_circle_outline,
               size: 56,
               color: theme.colorScheme.primary,
             ),
@@ -259,7 +312,7 @@ class _FilteredEmptyStock extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.xl),
-            FilledButton.tonal(
+            ShopButton(
               onPressed: onShowAll,
               child: const Text('Show all inventory'),
             ),

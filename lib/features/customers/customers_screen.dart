@@ -1,11 +1,11 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter/material.dart';
-import 'package:shop/business/shop_cubit.dart';
+import 'package:flutter_pod/flutter_pod.dart';
+import 'package:shop/business/shop_pods.dart';
+import 'package:shop/ui/shop_ui.dart';
 
 import '../../models/customer_model.dart';
 import '../../ui/format.dart';
 import '../../ui/spacing.dart';
-import '../design/metro.dart';
+import '../widgets/letter_badge.dart';
 import '../widgets/search_field.dart';
 import 'customer_detail_screen.dart';
 import 'customer_editor_sheet.dart';
@@ -24,14 +24,14 @@ class _CustomersScreenState extends State<CustomersScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final metro = MetroTheme.of(context);
-    final state = context.watch<ShopCubit>().state;
+    final theme = ShopTheme.of(context);
+    final shopTheme = ShopTheme.of(context);
+    final state = context.watch(shopCubitPod);
     final accounts = _filtered(state.customerAccounts);
     final receivables = state.totalCustomerReceivables;
 
-    return MetroRefresh(
-      onRefresh: () => context.read<ShopCubit>().reloadData(),
+    return ShopRefreshIndicator(
+      onRefresh: () => context.read(shopCubitPod.notifier).reloadData(),
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(
           parent: BouncingScrollPhysics(),
@@ -48,26 +48,27 @@ class _CustomersScreenState extends State<CustomersScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  MetroPanel(
-                    margin: EdgeInsets.zero,
+                  Container(
+                    color: shopTheme.colors.surfaceVariant,
+                    padding: const EdgeInsets.all(ShopSpacing.sm),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           'still owed',
                           style: theme.textTheme.labelLarge?.copyWith(
-                            color: metro.colors.mutedForeground,
+                            color: shopTheme.colors.mutedForeground,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                         const SizedBox(height: AppSpacing.xs),
                         Text(
-                          formatMoney(receivables),
+                          Format.money(receivables),
                           style: theme.textTheme.headlineMedium?.copyWith(
                             fontWeight: FontWeight.w300,
                             color: receivables > 0
-                                ? metro.colors.accent
-                                : metro.colors.foreground,
+                                ? shopTheme.colors.accent
+                                : shopTheme.colors.foreground,
                           ),
                         ),
                         const SizedBox(height: AppSpacing.xs),
@@ -75,9 +76,9 @@ class _CustomersScreenState extends State<CustomersScreen> {
                           state.customers.isEmpty
                               ? 'Add a customer to track credit sales & payments'
                               : '${state.customersWithBalance.length} owing · '
-                                  '${state.customers.length} total',
+                                    '${state.customers.length} total',
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: metro.colors.mutedForeground,
+                            color: shopTheme.colors.mutedForeground,
                           ),
                         ),
                       ],
@@ -86,26 +87,70 @@ class _CustomersScreenState extends State<CustomersScreen> {
                   const SizedBox(height: AppSpacing.lg),
                   SearchField(
                     query: _query,
-                    onChanged: (value) =>
-                        setState(() => _query = value.trim()),
+                    onChanged: (value) => setState(() => _query = value.trim()),
                     hintText: 'search customers\u2026',
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  MetroPivotBar<_CustomersFilter>(
-                    selected: _filter,
-                    onSelected: (value) => setState(() => _filter = value),
-                    options: const [
-                      MetroPivotOption(
-                        value: _CustomersFilter.owing,
-                        label: 'owing',
-                        icon: Icons.account_balance_wallet_outlined,
-                      ),
-                      MetroPivotOption(
-                        value: _CustomersFilter.all,
-                        label: 'all',
-                        icon: Icons.people_outline,
-                      ),
+                  Row(
+                    children: [
+                      for (final (value, label, icon) in [
+                        (
+                          _CustomersFilter.owing,
+                          'owing',
+                          ShopIcons.account_balance_wallet_outlined,
+                        ),
+                        (_CustomersFilter.all, 'all', ShopIcons.people_outline),
+                      ])
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(
+                              right: ShopSpacing.xs,
+                            ),
+                            child: value == _filter
+                                ? ShopButton.accent(
+                                    onPressed: () =>
+                                        setState(() => _filter = value),
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(icon, size: 18),
+                                        const SizedBox(
+                                          width: ShopSpacing.xxs,
+                                        ),
+                                        Text(label),
+                                      ],
+                                    ),
+                                  )
+                                : ShopButton(
+                                    onPressed: () =>
+                                        setState(() => _filter = value),
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(icon, size: 18),
+                                        const SizedBox(
+                                          width: ShopSpacing.xxs,
+                                        ),
+                                        Text(label),
+                                      ],
+                                    ),
+                                  ),
+                          ),
+                        ),
                     ],
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ShopButton.accent(
+                      onPressed: () => openCustomerEditor(context),
+                      style: const ShopButtonStyle(minimumSize: Size(0, 44)),
+                      child: const Text('add customer'),
+                    ),
                   ),
                 ],
               ),
@@ -119,10 +164,19 @@ class _CustomersScreenState extends State<CustomersScreen> {
           else if (accounts.isEmpty)
             SliverFillRemaining(
               hasScrollBody: false,
-              child: MetroEmptyState(
-                message: _filter == _CustomersFilter.owing
-                    ? 'Nobody owes you right now.'
-                    : 'No customers match “$_query”.',
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.xl),
+                child: Center(
+                  child: Text(
+                    _filter == _CustomersFilter.owing
+                        ? 'Nobody owes you right now.'
+                        : 'No customers match “$_query”.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: shopTheme.colors.mutedForeground,
+                    ),
+                  ),
+                ),
               ),
             )
           else
@@ -132,25 +186,25 @@ class _CustomersScreenState extends State<CustomersScreen> {
                 delegate: SliverChildBuilderDelegate(
                   (context, index) {
                     final account = accounts[index];
-                    return MetroListRow(
-                      title: account.customer.name,
-                      subtitle: _subtitle(account),
-                      leading: MetroBadge.letter(
+                    return ShopListTile(
+                      title: Text(account.customer.name),
+                      subtitle: Text(_subtitle(account)),
+                      leading: LetterBadge(
                         account.customer.name,
                         size: 40,
                       ),
                       trailing: Text(
-                        formatMoney(account.remaining),
+                        Format.money(account.remaining),
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w700,
                           color: account.remaining > 0.005
-                              ? metro.colors.accent
+                              ? shopTheme.colors.accent
                               : account.remaining < -0.005
-                                  ? metro.colors.success
-                                  : metro.colors.mutedForeground,
+                              ? shopTheme.colors.success
+                              : shopTheme.colors.mutedForeground,
                         ),
                       ),
-                      onTap: () {
+                      onPressed: () {
                         Navigator.of(context).push(
                           CustomerDetailScreen.route(
                             context,
@@ -172,8 +226,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
 
   List<CustomerAccount> _filtered(List<CustomerAccount> all) {
     var list = switch (_filter) {
-      _CustomersFilter.owing =>
-        all.where((a) => a.remaining > 0.005).toList(),
+      _CustomersFilter.owing => all.where((a) => a.remaining > 0.005).toList(),
       _CustomersFilter.all => List<CustomerAccount>.from(all),
     };
     final q = _query.toLowerCase();
@@ -186,8 +239,8 @@ class _CustomersScreenState extends State<CustomersScreen> {
       final byRemaining = b.remaining.compareTo(a.remaining);
       if (byRemaining != 0) return byRemaining;
       return a.customer.name.toLowerCase().compareTo(
-            b.customer.name.toLowerCase(),
-          );
+        b.customer.name.toLowerCase(),
+      );
     });
     return list;
   }
@@ -205,7 +258,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
       );
     }
     if (account.lastActivity != null) {
-      parts.add(formatBulkDate(account.lastActivity));
+      parts.add(Format.bulkDate(account.lastActivity));
     }
     if (parts.isEmpty) return 'no activity yet';
     return parts.join(' · ');
@@ -219,18 +272,26 @@ class _CustomersEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final metro = MetroTheme.of(context);
+    final theme = ShopTheme.of(context);
+    final shopTheme = ShopTheme.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.xxl),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            MetroBadge(
-              icon: Icons.people_outline,
-              size: 88,
-              filled: false,
+            Container(
+              width: 88,
+              height: 88,
+              decoration: BoxDecoration(
+                border: Border.all(color: shopTheme.colors.accent, width: 1.5),
+              ),
+              alignment: Alignment.center,
+              child: Icon(
+                ShopIcons.people_outline,
+                size: 44,
+                color: shopTheme.colors.accent,
+              ),
             ),
             const SizedBox(height: AppSpacing.xl),
             Text(
@@ -245,15 +306,15 @@ class _CustomersEmptyState extends StatelessWidget {
               'what they paid, and what remains.',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: metro.colors.mutedForeground,
+                color: shopTheme.colors.mutedForeground,
               ),
             ),
             const SizedBox(height: AppSpacing.xl),
             SizedBox(
               width: double.infinity,
-              child: MetroButton.accent(
+              child: ShopButton.accent(
                 onPressed: () => openCustomerEditor(context),
-                style: const MetroButtonStyle(minimumSize: Size(0, 44)),
+                style: const ShopButtonStyle(minimumSize: Size(0, 44)),
                 child: const Text('Add first customer'),
               ),
             ),

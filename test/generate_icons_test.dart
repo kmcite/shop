@@ -1,7 +1,7 @@
 // Dev-only asset generator: renders the app icon and splash logo to PNG
 // goldens, which are then post-processed into transparent foregrounds.
 // Run: flutter test --update-goldens test/generate_icons_test.dart
-import 'package:material_ui/material_ui.dart';
+import 'package:shop/ui/shop_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _teal = Color(0xFF14B8A6);
@@ -15,9 +15,9 @@ Widget _canvas({required double iconSize}) {
       color: _teal,
       child: Center(
         child: Icon(
-          Icons.storefront_rounded,
+          ShopIcons.storefront_outlined,
           size: iconSize,
-          color: Colors.white,
+          color: MacosColors.white,
         ),
       ),
     ),

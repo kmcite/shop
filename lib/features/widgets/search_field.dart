@@ -1,11 +1,9 @@
-/// Metro outlined search input with a stable internal controller.
+/// Shop outlined search input with a stable internal controller.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:shop/ui/shop_ui.dart';
 
-import '../design/metro.dart';
-
-/// Controlled search field over package [MetroTextField].
+/// Controlled search field over package [ShopTextField].
 class SearchField extends StatefulWidget {
   const SearchField({
     super.key,
@@ -50,11 +48,11 @@ class _SearchFieldState extends State<SearchField> {
 
   @override
   Widget build(BuildContext context) {
-    return MetroTextField(
+    return ShopTextField(
       controller: _controller,
       placeholder: widget.hintText,
       onChanged: widget.onChanged,
-      prefix: const Icon(Icons.search, size: 18),
+      prefix: const Icon(ShopIcons.search, size: 18),
       textInputAction: TextInputAction.search,
     );
   }

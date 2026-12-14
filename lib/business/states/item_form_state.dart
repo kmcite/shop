@@ -5,7 +5,7 @@ const Object _keep = Object();
 /// Immutable draft of the add/edit item form, held in [ItemFormCubit].
 ///
 /// Mutations go through [ItemFormCubit]; the form sheet uses
-/// `context.watch<ItemFormCubit>().state`. Validation
+/// `context.watch(itemFormCubitPod)`. Validation
 /// errors live in the state too, set by [SubmitItemFormCommand] —
 /// no Form key or per-field validators are needed.
 class ItemFormState {
@@ -39,6 +39,7 @@ class ItemFormState {
 
   /// Path to the item's photo, or null when none was captured.
   final String? imagePath;
+
   /// Parsed price text, or null while it is not a number.
   double? get parsedPrice => double.tryParse(price.trim());
 

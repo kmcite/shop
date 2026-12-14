@@ -2,11 +2,11 @@
 /// icon badge used by both.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:shop/ui/shop_ui.dart';
 
 import '../../ui/spacing.dart';
 
-/// Flat Metro glyph plate behind empty-state icons (no Material circle fill).
+/// Flat Shop glyph plate behind empty-state icons (no Material circle fill).
 class EmptyStateBadge extends StatelessWidget {
   const EmptyStateBadge({
     super.key,
@@ -44,7 +44,7 @@ class NoSearchResults extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = ShopTheme.of(context);
 
     return Center(
       child: Padding(
@@ -53,7 +53,7 @@ class NoSearchResults extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             EmptyStateBadge(
-              icon: Icons.search_off,
+              icon: ShopIcons.search_off,
               color: theme.colorScheme.primary,
             ),
             const SizedBox(height: AppSpacing.xl),
@@ -72,10 +72,16 @@ class NoSearchResults extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.xl),
-            OutlinedButton.icon(
+            ShopButton(
               onPressed: onClear,
-              icon: const Icon(Icons.close),
-              label: const Text('Clear search'),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(ShopIcons.close),
+                  SizedBox(width: AppSpacing.xs),
+                  Text('Clear search'),
+                ],
+              ),
             ),
           ],
         ),
@@ -89,14 +95,14 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = ShopTheme.of(context);
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.xxl),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           EmptyStateBadge(
-            icon: Icons.storefront_outlined,
+            icon: ShopIcons.storefront_outlined,
             color: theme.colorScheme.primary,
           ),
           const SizedBox(height: AppSpacing.xl),

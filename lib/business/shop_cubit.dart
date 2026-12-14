@@ -1,8 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter/material.dart';
+import 'package:bloc_pod/bloc_pod.dart';
+import 'package:shop/ui/shop_ui.dart';
 
 import '../ui/format.dart';
 
@@ -150,8 +149,8 @@ class ShopCubit extends Cubit<ShopState> {
         final owed = total - amountPaid;
         _router.showToast(
           owed > 0.005
-              ? 'Credit sale · owed ${formatMoney(owed)}'
-              : 'Credit sale paid in full · ${formatMoney(total)}',
+              ? 'Credit sale · owed ${Format.money(owed)}'
+              : 'Credit sale paid in full · ${Format.money(total)}',
           success: true,
         );
       }
@@ -184,7 +183,7 @@ class ShopCubit extends Cubit<ShopState> {
       if (_router.isMounted) {
         HapticFeedback.mediumImpact();
         _router.showToast(
-          'Payment recorded · ${formatMoney(amount)}',
+          'Payment recorded · ${Format.money(amount)}',
           success: true,
         );
       }
@@ -202,17 +201,17 @@ class ShopCubit extends Cubit<ShopState> {
     }
   }
 
-  void setThemeMode(ThemeMode mode) {
+  void setThemeMode(ShopThemeMode mode) {
     _repository.setPreference(
       _darknessKey,
-      mode == ThemeMode.dark ? 'true' : 'false',
+      mode == ShopThemeMode.dark ? 'true' : 'false',
     );
     emit(state.copyWith(themeMode: mode));
   }
 
-  Future<ThemeMode> getThemeMode() async {
+  Future<ShopThemeMode> getThemeMode() async {
     final mode = await _repository.getPreference(_darknessKey);
-    return mode == 'true' ? ThemeMode.dark : ThemeMode.light;
+    return mode == 'true' ? ShopThemeMode.dark : ShopThemeMode.light;
   }
 
   void setSearchQuery(String query) => emit(state.copyWith(searchQuery: query));
@@ -312,6 +311,7 @@ class ShopCubit extends Cubit<ShopState> {
           price: line.price,
           costPrice: line.costPrice,
           quantity: line.quantity,
+          imagePath: line.imagePath,
         );
         inventory[key] = ShopItem(
           id: id,
@@ -579,6 +579,28 @@ class ShopCubit extends Cubit<ShopState> {
     }
   }
 
+  Future<void> addItemFlow() async {
+    final draft = await _router.openItemForm();
+    if (draft == null || !_router.isMounted) return;
+    try {
+      await addBulkPurchaseLines([
+        BulkPurchaseLine(
+          name: draft.name,
+          price: draft.price,
+          costPrice: draft.costPrice,
+          quantity: draft.quantity,
+          imagePath: draft.imagePath,
+        ),
+      ]);
+      if (!_router.isMounted) return;
+      _router.showToast('Added ${draft.name}', success: true);
+    } catch (e) {
+      if (_router.isMounted) {
+        _router.showToast('Could not add item: $e', success: false);
+      }
+    }
+  }
+
   Future<void> restockItemFlow(ShopItem item) async {
     final result = await _router.openRestock(item);
     if (result == null || !_router.isMounted) return;
@@ -591,7 +613,7 @@ class ShopCubit extends Cubit<ShopState> {
       if (!_router.isMounted) return;
       _router.showToast(
         'Restocked ${result.count} × ${item.name} at '
-        '${formatMoney(result.unitCost)} each',
+        '${Format.money(result.unitCost)} each',
         success: true,
       );
     } catch (e) {
@@ -697,7 +719,7 @@ class ShopCubit extends Cubit<ShopState> {
       if (_router.isMounted) {
         HapticFeedback.mediumImpact();
         _router.showToast(
-          'Sold $units units · ${formatMoney(grandTotal)}',
+          'Sold $units units · ${Format.money(grandTotal)}',
           success: true,
         );
       }

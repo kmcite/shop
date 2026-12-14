@@ -1,16 +1,15 @@
 /// "Sell" screen: portrait list rows with a compact floor counter.
 library;
 
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter/material.dart';
-import 'package:shop/business/sell_cart_cubit.dart';
-import 'package:shop/business/shop_cubit.dart';
+import 'package:flutter_pod/flutter_pod.dart';
+import 'package:shop/business/shop_pods.dart';
+import 'package:shop/ui/shop_ui.dart';
 import 'package:shop/business/states/shop_state.dart';
 
 import '../../models/shop_item_model.dart';
 import '../../ui/format.dart';
 import '../../ui/spacing.dart';
-import '../design/metro.dart';
+import '../widgets/app_back_button.dart';
 import '../widgets/empty_views.dart';
 import '../widgets/search_field.dart';
 import '../widgets/sell_cart_bar.dart';
@@ -40,9 +39,9 @@ class _SellScreenState extends State<SellScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = ShopTheme.of(context);
     final scheme = theme.colorScheme;
-    final shopState = context.watch<ShopCubit>().state;
+    final shopState = context.watch(shopCubitPod);
     final all = shopState.items;
     final items = _visibleItems(shopState);
     final inStock = all.where((i) => i.inStock);
@@ -53,8 +52,9 @@ class _SellScreenState extends State<SellScreen> {
       (sum, i) => sum + i.price * i.quantity,
     );
 
-    final body = MetroRefresh(
-      onRefresh: () => context.read<ShopCubit>().refreshInventoryFlow(),
+    final body = ShopRefreshIndicator(
+      onRefresh: () =>
+          context.read(shopCubitPod.notifier).refreshInventoryFlow(),
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(
           parent: BouncingScrollPhysics(),
@@ -90,18 +90,42 @@ class _SellScreenState extends State<SellScreen> {
                       spacing: AppSpacing.sm,
                       runSpacing: AppSpacing.sm,
                       children: [
-                        FilterChip(
-                          label: Text('Ready ($readyCount)'),
-                          selected: _scope == _SellScope.ready,
-                          onSelected: (_) =>
-                              setState(() => _scope = _SellScope.ready),
-                        ),
-                        FilterChip(
-                          label: Text('All (${all.length})'),
-                          selected: _scope == _SellScope.all,
-                          onSelected: (_) =>
-                              setState(() => _scope = _SellScope.all),
-                        ),
+                        _scope == _SellScope.ready
+                            ? ShopButton.accent(
+                                onPressed: () => setState(
+                                  () => _scope = _SellScope.ready,
+                                ),
+                                style: const ShopButtonStyle(
+                                  minimumSize: Size(0, 32),
+                                ),
+                                child: Text('Ready ($readyCount)'),
+                              )
+                            : ShopButton(
+                                onPressed: () => setState(
+                                  () => _scope = _SellScope.ready,
+                                ),
+                                style: const ShopButtonStyle(
+                                  minimumSize: Size(0, 32),
+                                ),
+                                child: Text('Ready ($readyCount)'),
+                              ),
+                        _scope == _SellScope.all
+                            ? ShopButton.accent(
+                                onPressed: () =>
+                                    setState(() => _scope = _SellScope.all),
+                                style: const ShopButtonStyle(
+                                  minimumSize: Size(0, 32),
+                                ),
+                                child: Text('All (${all.length})'),
+                              )
+                            : ShopButton(
+                                onPressed: () =>
+                                    setState(() => _scope = _SellScope.all),
+                                style: const ShopButtonStyle(
+                                  minimumSize: Size(0, 32),
+                                ),
+                                child: Text('All (${all.length})'),
+                              ),
                       ],
                     ),
                     const SizedBox(height: AppSpacing.sm),
@@ -130,8 +154,7 @@ class _SellScreenState extends State<SellScreen> {
                       onClear: () => setState(() => _query = ''),
                     )
                   : _SellScopeEmpty(
-                      onShowAll: () =>
-                          setState(() => _scope = _SellScope.all),
+                      onShowAll: () => setState(() => _scope = _SellScope.all),
                     ),
             )
           else
@@ -150,16 +173,20 @@ class _SellScreenState extends State<SellScreen> {
                   final item = items[index];
                   return SellItemTile(
                     item: item,
-                    onSell: () => context.read<ShopCubit>().addToSellCartFlow(
+                    onSell: () => context
+                        .read(shopCubitPod.notifier)
+                        .addToSellCartFlow(
                           item,
-                          context.read<SellCartCubit>(),
+                          context.read(sellCartCubitPod.notifier),
                         ),
                     onQuickAdd: item.inStock
-                        ? () =>
-                            context.read<SellCartCubit>().addShopItem(item)
+                        ? () => context
+                              .read(sellCartCubitPod.notifier)
+                              .addShopItem(item)
                         : null,
-                    onRestock: () =>
-                        context.read<ShopCubit>().restockItemFlow(item),
+                    onRestock: () => context
+                        .read(shopCubitPod.notifier)
+                        .restockItemFlow(item),
                   );
                 },
               ),
@@ -178,9 +205,12 @@ class _SellScreenState extends State<SellScreen> {
       );
     }
 
-    return Scaffold(
-      body: body,
-      bottomNavigationBar: const SellCartBar(),
+    return ShopPage(
+      padding: EdgeInsets.zero,
+      scrollable: false,
+      leading: const AppBackButton(),
+      bottomBar: const SellCartBar(),
+      child: body,
     );
   }
 
@@ -226,11 +256,11 @@ class _SellCounterHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    const onAccent = Colors.white;
+    final theme = ShopTheme.of(context);
+    const onAccent = MacosColors.white;
 
     return ColoredBox(
-      color: MetroColors.cyan,
+      color: ShopColors.cyan,
       child: Padding(
         padding: AppSpacing.card,
         child: Column(
@@ -238,7 +268,7 @@ class _SellCounterHeader extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.point_of_sale_outlined, color: onAccent),
+                const Icon(ShopIcons.point_of_sale_outlined, color: onAccent),
                 const SizedBox(width: AppSpacing.sm),
                 Text(
                   'on the floor',
@@ -278,7 +308,7 @@ class _SellCounterHeader extends StatelessWidget {
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
               child: Text(
-                formatMoney(floorRetail),
+                Format.money(floorRetail),
                 style: theme.textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.w600,
                   color: onAccent,
@@ -305,7 +335,7 @@ class _SellEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = ShopTheme.of(context);
 
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.xxl),
@@ -313,7 +343,7 @@ class _SellEmptyState extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           EmptyStateBadge(
-            icon: Icons.point_of_sale,
+            icon: ShopIcons.point_of_sale,
             color: theme.colorScheme.primary,
           ),
           const SizedBox(height: AppSpacing.xl),
@@ -332,10 +362,16 @@ class _SellEmptyState extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.xl),
-          FilledButton.icon(
+          ShopButton.accent(
             onPressed: onGoToStock,
-            icon: const Icon(Icons.inventory_2_outlined),
-            label: const Text('Go to inventory'),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(ShopIcons.inventory_2_outlined, size: 18),
+                SizedBox(width: ShopSpacing.xxs),
+                Text('Go to inventory'),
+              ],
+            ),
           ),
         ],
       ),
@@ -351,7 +387,7 @@ class _SellNoSearch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = ShopTheme.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.xxl),
@@ -359,7 +395,7 @@ class _SellNoSearch extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             EmptyStateBadge(
-              icon: Icons.search_off,
+              icon: ShopIcons.search_off,
               color: theme.colorScheme.primary,
             ),
             const SizedBox(height: AppSpacing.xl),
@@ -378,10 +414,16 @@ class _SellNoSearch extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.xl),
-            FilledButton.tonalIcon(
+            ShopButton(
               onPressed: onClear,
-              icon: const Icon(Icons.clear),
-              label: const Text('Clear search'),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(ShopIcons.clear),
+                  SizedBox(width: AppSpacing.xs),
+                  Text('Clear search'),
+                ],
+              ),
             ),
           ],
         ),
@@ -397,7 +439,7 @@ class _SellScopeEmpty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = ShopTheme.of(context);
 
     return Center(
       child: Padding(
@@ -406,7 +448,7 @@ class _SellScopeEmpty extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             EmptyStateBadge(
-              icon: Icons.remove_shopping_cart_outlined,
+              icon: ShopIcons.remove_shopping_cart_outlined,
               color: theme.colorScheme.error,
             ),
             const SizedBox(height: AppSpacing.xl),
@@ -425,7 +467,7 @@ class _SellScopeEmpty extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.xl),
-            FilledButton.tonal(
+            ShopButton(
               onPressed: onShowAll,
               child: const Text('Show all products'),
             ),

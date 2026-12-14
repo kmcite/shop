@@ -1,8 +1,8 @@
 import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter_pod/flutter_pod.dart';
+import 'package:shop/business/shop_pods.dart';
+import 'package:shop/ui/shop_ui.dart';
 import 'package:shop/business/sell_cart_cubit.dart';
-import 'package:shop/business/shop_cubit.dart';
 
 import '../../models/sale_line_request.dart';
 import '../../models/sell_cart_line_model.dart';
@@ -11,13 +11,13 @@ import '../../ui/format.dart';
 import '../../ui/item_photo.dart';
 import '../../ui/spacing.dart';
 import '../customers/pick_customer_sheet.dart';
-import '../design/metro.dart';
+import '../widgets/app_back_button.dart';
 
 /// Opens the review-sale screen. Returns `true` for cash checkout.
 /// Credit sales complete inside this screen and return `false`.
 Future<bool?> openReviewSaleScreen(BuildContext context) {
   return Navigator.of(context).push<bool>(
-    metroRoute(context: context, builder: (_) => const ReviewSaleScreen()),
+    ShopPageRoute(context: context, builder: (_) => const ReviewSaleScreen()),
   );
 }
 
@@ -27,23 +27,85 @@ class ReviewSaleScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cartCubit = context.watch<SellCartCubit>();
-    final cart = cartCubit.state;
+    final cart = context.watch(sellCartCubitPod);
+    final cartCubit = context.read(sellCartCubitPod.notifier);
     final items = {
-      for (final i in context.watch<ShopCubit>().state.items) i.id: i,
+      for (final i in context.watch(shopCubitPod).items) i.id: i,
     };
-    final theme = Theme.of(context);
-    final metro = MetroTheme.of(context);
+    final theme = ShopTheme.of(context);
+    final shopTheme = ShopTheme.of(context);
 
     var grandTotal = 0.0;
     for (final line in cart.lines) {
       grandTotal += line.unitPrice * line.quantity;
     }
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('review sale')),
-      body: cart.isEmpty
-          ? MetroEmptyState(message: 'Cart is empty — add items to sell.')
+    return ShopPage(
+      title: const Padding(
+        padding: EdgeInsets.symmetric(horizontal: ShopSpacing.lg),
+        child: Text('review sale'),
+      ),
+      padding: EdgeInsets.zero,
+      scrollable: false,
+      leading: const AppBackButton(),
+      bottomBar: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.xl,
+          AppSpacing.sm,
+          AppSpacing.xl,
+          AppSpacing.lg,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              width: double.infinity,
+              child: ShopButton.accent(
+                onPressed: cart.isEmpty
+                    ? null
+                    : () => Navigator.pop(context, true),
+                style: const ShopButtonStyle(minimumSize: Size(0, 44)),
+                child: Text(
+                  cart.isEmpty
+                      ? 'Nothing to sell'
+                      : 'Cash sale · ${Format.money(grandTotal)}',
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            SizedBox(
+              width: double.infinity,
+              child: ShopButton(
+                onPressed: cart.isEmpty
+                    ? null
+                    : () => _sellOnCredit(context, cartCubit, items),
+                style: const ShopButtonStyle(minimumSize: Size(0, 44)),
+                child: const Text('Sell on credit'),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            SizedBox(
+              width: double.infinity,
+              child: ShopButton(
+                onPressed: () => Navigator.pop(context, false),
+                style: const ShopButtonStyle(minimumSize: Size(0, 44)),
+                child: const Text('Back to cart'),
+              ),
+            ),
+          ],
+        ),
+      ),
+      child: cart.isEmpty
+          ? const Center(
+              child: Padding(
+                padding: EdgeInsets.all(AppSpacing.xl),
+                child: Text(
+                  'Cart is empty — add items to sell.',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            )
           : ListView(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.xl,
@@ -56,7 +118,7 @@ class ReviewSaleScreen extends StatelessWidget {
                   '${cart.itemTypeCount} line${cart.itemTypeCount == 1 ? '' : 's'} · '
                   '${cart.unitCount} units',
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: metro.colors.mutedForeground,
+                    color: shopTheme.colors.mutedForeground,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
@@ -69,17 +131,18 @@ class ReviewSaleScreen extends StatelessWidget {
                   ),
                 ],
                 const SizedBox(height: AppSpacing.xl),
-                MetroPanel(
+                Container(
+                  color: ShopTheme.of(context).colors.surfaceVariant,
                   margin: EdgeInsets.zero,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text('Total', style: theme.textTheme.titleMedium),
                       Text(
-                        formatMoney(grandTotal),
+                        Format.money(grandTotal),
                         style: theme.textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.w800,
-                          color: metro.colors.accent,
+                          color: shopTheme.colors.accent,
                         ),
                       ),
                     ],
@@ -87,56 +150,6 @@ class ReviewSaleScreen extends StatelessWidget {
                 ),
               ],
             ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.xl,
-            AppSpacing.sm,
-            AppSpacing.xl,
-            AppSpacing.lg,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(
-                width: double.infinity,
-                child: MetroButton.accent(
-                  onPressed: cart.isEmpty
-                      ? null
-                      : () => Navigator.pop(context, true),
-                  style: const MetroButtonStyle(minimumSize: Size(0, 44)),
-                  child: Text(
-                    cart.isEmpty
-                        ? 'Nothing to sell'
-                        : 'Cash sale · ${formatMoney(grandTotal)}',
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              SizedBox(
-                width: double.infinity,
-                child: MetroButton(
-                  onPressed: cart.isEmpty
-                      ? null
-                      : () => _sellOnCredit(context, cartCubit, items),
-                  style: const MetroButtonStyle(minimumSize: Size(0, 44)),
-                  child: const Text('Sell on credit'),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              SizedBox(
-                width: double.infinity,
-                child: MetroButton(
-                  onPressed: () => Navigator.pop(context, false),
-                  style: const MetroButtonStyle(minimumSize: Size(0, 44)),
-                  child: const Text('Back to cart'),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 
@@ -152,8 +165,10 @@ class ReviewSaleScreen extends StatelessWidget {
     for (final line in cart.state.lines) {
       final item = items[line.itemId];
       if (item == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('An item left inventory — refresh cart')),
+        ShopScaffoldMessenger.of(context).showSnackBar(
+          const ShopSnackBar(
+            content: Text('An item left inventory — refresh cart'),
+          ),
         );
         return;
       }
@@ -166,7 +181,9 @@ class ReviewSaleScreen extends StatelessWidget {
       );
     }
 
-    final ok = await context.read<ShopCubit>().sellToCustomer(
+    final ok = await context
+        .read(shopCubitPod.notifier)
+        .sellToCustomer(
           customerId: customer.id,
           lines: requests,
         );
@@ -178,7 +195,7 @@ class ReviewSaleScreen extends StatelessWidget {
   }
 }
 
-/// One editable cart line — Metro settings-row layout (label · control).
+/// One editable cart line — Shop settings-row layout (label · control).
 class _ReviewSaleLineTile extends StatefulWidget {
   const _ReviewSaleLineTile({
     required this.index,
@@ -241,28 +258,28 @@ class _ReviewSaleLineTileState extends State<_ReviewSaleLineTile> {
       _priceCtrl.text = _priceText(widget.line.unitPrice);
       return;
     }
-    context.read<SellCartCubit>().setUnitPrice(widget.index, parsed);
+    context.read(sellCartCubitPod.notifier).setUnitPrice(widget.index, parsed);
   }
 
   void _applyPrice(double price) {
-    context.read<SellCartCubit>().setUnitPrice(widget.index, price);
+    context.read(sellCartCubitPod.notifier).setUnitPrice(widget.index, price);
     _priceCtrl.text = _priceText(price);
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final metro = MetroTheme.of(context);
-    final cart = context.read<SellCartCubit>();
+    final theme = ShopTheme.of(context);
+    final shopTheme = ShopTheme.of(context);
+    final cart = context.read(sellCartCubitPod.notifier);
     final name = widget.item?.name ?? 'Unknown';
     final onHand = widget.item?.quantity ?? widget.line.quantity;
     final maxQty = cart.maxQuantityFor(widget.index, onHand);
     final qty = widget.line.quantity.clamp(1, maxQty);
     final lineTotal = widget.line.unitPrice * widget.line.quantity;
     final listPrice = widget.item?.price;
-    final border = MetroTheme.of(context).colors.border;
+    final border = ShopTheme.of(context).colors.border;
     final labelStyle = theme.textTheme.bodySmall?.copyWith(
-      color: metro.colors.mutedForeground,
+      color: shopTheme.colors.mutedForeground,
       fontWeight: FontWeight.w600,
     );
 
@@ -273,10 +290,10 @@ class _ReviewSaleLineTileState extends State<_ReviewSaleLineTile> {
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
-          MetroSpacing.md,
-          MetroSpacing.sm,
-          MetroSpacing.xs,
-          MetroSpacing.md,
+          ShopSpacing.md,
+          ShopSpacing.sm,
+          ShopSpacing.xs,
+          ShopSpacing.md,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -287,11 +304,11 @@ class _ReviewSaleLineTileState extends State<_ReviewSaleLineTile> {
                   ItemPhotoBadge(item: widget.item!, size: 36)
                 else
                   Icon(
-                    Icons.inventory_2_outlined,
+                    ShopIcons.inventory_2_outlined,
                     size: 22,
-                    color: metro.colors.mutedForeground,
+                    color: shopTheme.colors.mutedForeground,
                   ),
-                const SizedBox(width: MetroSpacing.sm),
+                const SizedBox(width: ShopSpacing.sm),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -308,29 +325,29 @@ class _ReviewSaleLineTileState extends State<_ReviewSaleLineTile> {
                         [
                           '$onHand on hand',
                           if (listPrice != null)
-                            'list ${formatMoney(listPrice)}',
+                            'list ${Format.money(listPrice)}',
                         ].join(' · '),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.labelSmall?.copyWith(
-                          color: metro.colors.mutedForeground,
+                          color: shopTheme.colors.mutedForeground,
                         ),
                       ),
                     ],
                   ),
                 ),
-                MetroIconButton(
-                  icon: const Icon(Icons.close, size: 18),
+                ShopIconButton(
+                  icon: const Icon(ShopIcons.close, size: 18),
                   semanticLabel: 'Remove',
                   onPressed: () => cart.removeLine(widget.index),
-                  style: const MetroButtonStyle(
+                  style: const ShopButtonStyle(
                     minimumSize: Size.square(44),
                     padding: EdgeInsets.zero,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: MetroSpacing.md),
+            const SizedBox(height: ShopSpacing.md),
             Row(
               children: [
                 SizedBox(
@@ -342,7 +359,7 @@ class _ReviewSaleLineTileState extends State<_ReviewSaleLineTile> {
                     alignment: Alignment.centerRight,
                     child: SizedBox(
                       width: _qtyWidth,
-                      child: MetroNumberBox<int>(
+                      child: ShopNumberBox<int>(
                         value: qty,
                         min: 1,
                         max: maxQty,
@@ -359,7 +376,7 @@ class _ReviewSaleLineTileState extends State<_ReviewSaleLineTile> {
                 ),
               ],
             ),
-            const SizedBox(height: MetroSpacing.sm),
+            const SizedBox(height: ShopSpacing.sm),
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -368,11 +385,12 @@ class _ReviewSaleLineTileState extends State<_ReviewSaleLineTile> {
                   child: Text('Price', style: labelStyle),
                 ),
                 Expanded(
-                  child: MetroTextField(
+                  child: ShopTextField(
                     controller: _priceCtrl,
                     focusNode: _priceFocus,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
                     textInputAction: TextInputAction.done,
                     inputFormatters: [
                       FilteringTextInputFormatter.allow(
@@ -391,24 +409,24 @@ class _ReviewSaleLineTileState extends State<_ReviewSaleLineTile> {
               ],
             ),
             if (listPrice != null) ...[
-              const SizedBox(height: MetroSpacing.xs),
+              const SizedBox(height: ShopSpacing.xs),
               Padding(
                 padding: const EdgeInsets.only(left: _labelWidth),
                 child: Wrap(
-                  spacing: MetroSpacing.xs,
-                  runSpacing: MetroSpacing.xs,
+                  spacing: ShopSpacing.xs,
+                  runSpacing: ShopSpacing.xs,
                   alignment: WrapAlignment.end,
                   children: [
-                    _PriceChip(
+                    _PriceBadge(
                       label: 'list',
                       onTap: () => _applyPrice(listPrice),
                     ),
-                    _PriceChip(
+                    _PriceBadge(
                       label: '−10%',
                       onTap: () => _applyPrice(listPrice * 0.9),
                     ),
                     if (widget.item?.hasCost == true)
-                      _PriceChip(
+                      _PriceBadge(
                         label: 'at cost',
                         onTap: () => _applyPrice(widget.item!.costPrice),
                       ),
@@ -416,24 +434,24 @@ class _ReviewSaleLineTileState extends State<_ReviewSaleLineTile> {
                 ),
               ),
             ],
-            const SizedBox(height: MetroSpacing.md),
+            const SizedBox(height: ShopSpacing.md),
             Container(height: 1, color: border),
-            const SizedBox(height: MetroSpacing.sm),
+            const SizedBox(height: ShopSpacing.sm),
             Row(
               children: [
                 Expanded(
                   child: Text(
-                    '$qty × ${formatMoney(widget.line.unitPrice)}',
+                    '$qty × ${Format.money(widget.line.unitPrice)}',
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: metro.colors.mutedForeground,
+                      color: shopTheme.colors.mutedForeground,
                     ),
                   ),
                 ),
                 Text(
-                  formatMoney(lineTotal),
+                  Format.money(lineTotal),
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w800,
-                    color: metro.colors.accent,
+                    color: shopTheme.colors.accent,
                   ),
                 ),
               ],
@@ -445,34 +463,34 @@ class _ReviewSaleLineTileState extends State<_ReviewSaleLineTile> {
   }
 }
 
-/// Quiet tap target for price presets (not a full MetroButton).
-class _PriceChip extends StatelessWidget {
-  const _PriceChip({required this.label, required this.onTap});
+/// Quiet tap target for price presets (not a full ShopButton).
+class _PriceBadge extends StatelessWidget {
+  const _PriceBadge({required this.label, required this.onTap});
 
   final String label;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final metro = MetroTheme.of(context);
-    final border = MetroTheme.of(context).colors.border;
+    final shopTheme = ShopTheme.of(context);
+    final border = ShopTheme.of(context).colors.border;
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
         height: 28,
-        padding: const EdgeInsets.symmetric(horizontal: MetroSpacing.sm),
+        padding: const EdgeInsets.symmetric(horizontal: ShopSpacing.sm),
         alignment: Alignment.center,
         decoration: BoxDecoration(
           border: Border.all(color: border),
         ),
         child: Text(
           label,
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: metro.colors.foreground,
-                fontWeight: FontWeight.w600,
-              ),
+          style: ShopTheme.of(context).textTheme.labelSmall?.copyWith(
+            color: shopTheme.colors.foreground,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
     );

@@ -1,11 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:shop/ui/shop_ui.dart';
 
 import '../../models/shop_item_model.dart';
 import '../../ui/spacing.dart';
 import '../bulk/bulk_history_screen.dart';
 import '../bulk/bulk_order_screen.dart';
 import '../bulk/bulk_shipment_hub_screen.dart';
-import '../design/metro.dart';
 import '../widgets/item_form_sheet.dart';
 import '../stock/restock_screen.dart';
 import '../sell/review_sale_screen.dart';
@@ -32,14 +31,14 @@ class AppRouter {
     final context = _context;
     if (context == null || !context.mounted) return;
 
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = ShopTheme.of(context).colorScheme;
     final fg = scheme.onInverseSurface;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
+    ShopScaffoldMessenger.of(context).showSnackBar(
+      ShopSnackBar(
         content: Row(
           children: [
             Icon(
-              success ? Icons.check_circle : Icons.error,
+              success ? ShopIcons.check_circle : ShopIcons.error,
               color: fg,
             ),
             const SizedBox(width: AppSpacing.md),
@@ -66,22 +65,24 @@ class AppRouter {
     final context = _context;
     if (context == null || !context.mounted) return false;
 
-    final yes = await showMetroDialog<bool>(
+    final yes = await showShopDialog<bool>(
       context: context,
-      title: title,
-      message: message,
-      actions: [
-        MetroDialogAction(
-          label: 'Keep',
-          onPressed: () => Navigator.pop(context, false),
-        ),
-        MetroDialogAction(
-          label: confirmLabel,
-          accent: true,
-          destructive: true,
-          onPressed: () => Navigator.pop(context, true),
-        ),
-      ],
+      barrierDismissible: true,
+      barrierLabel: 'Dismiss',
+      builder: (ctx) => ShopDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          ShopButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Keep'),
+          ),
+          ShopButton.accent(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(confirmLabel),
+          ),
+        ],
+      ),
     );
     return yes == true;
   }
@@ -130,7 +131,7 @@ class AppRouter {
 
   // — Screens —
 
-  Future<ShopItem?> openItemForm({required ShopItem existing}) {
+  Future<ShopItem?> openItemForm({ShopItem? existing}) {
     final context = _context;
     if (context == null || !context.mounted) return Future.value();
     return openItemFormSheet(context, existing: existing);

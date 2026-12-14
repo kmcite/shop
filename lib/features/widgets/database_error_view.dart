@@ -1,6 +1,7 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter/material.dart';
-import 'package:shop/business/shop_cubit.dart';
+import 'package:flutter_pod/flutter_pod.dart';
+import 'package:shop/business/shop_pods.dart';
+import 'package:shop/ui/shop_ui.dart';
+
 import '../../ui/spacing.dart';
 
 class DatabaseErrorView extends StatelessWidget {
@@ -10,18 +11,23 @@ class DatabaseErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = ShopTheme.of(context);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Shop')),
-      body: SafeArea(
+    return ShopPage(
+      title: const Padding(
+        padding: EdgeInsets.symmetric(horizontal: ShopSpacing.lg),
+        child: Text('Shop'),
+      ),
+      padding: EdgeInsets.zero,
+      scrollable: false,
+      child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.xl),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Icon(
-                Icons.storage_outlined,
+                ShopIcons.storage_outlined,
                 size: 56,
                 color: theme.colorScheme.primary,
               ),
@@ -46,10 +52,17 @@ class DatabaseErrorView extends StatelessWidget {
                 style: theme.textTheme.bodySmall,
               ),
               const Spacer(),
-              FilledButton.icon(
-                onPressed: () => context.read<ShopCubit>().initialize(),
-                icon: const Icon(Icons.refresh),
-                label: const Text('Retry connection'),
+              ShopButton.accent(
+                onPressed: () =>
+                    context.read(shopCubitPod.notifier).initialize(),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(ShopIcons.refresh, size: 18),
+                    SizedBox(width: ShopSpacing.xxs),
+                    Text('Retry connection'),
+                  ],
+                ),
               ),
             ],
           ),

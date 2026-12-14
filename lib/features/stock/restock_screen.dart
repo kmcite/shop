@@ -1,10 +1,11 @@
 import 'package:flutter/services.dart';
-import 'package:flutter/material.dart';
+import 'package:shop/ui/shop_ui.dart';
+
 import '../../models/shop_item_model.dart';
 import '../../ui/format.dart';
 import '../../ui/item_photo.dart';
 import '../../ui/spacing.dart';
-import '../design/metro.dart';
+import '../widgets/app_back_button.dart';
 
 class RestockResult {
   const RestockResult({required this.count, required this.unitCost});
@@ -22,7 +23,10 @@ Future<RestockResult?> openRestockScreen(
   ShopItem item,
 ) {
   return Navigator.of(context).push<RestockResult>(
-    metroRoute(context: context, builder: (_) => RestockScreen(item: item)),
+    ShopPageRoute(
+      context: context,
+      builder: (_) => RestockScreen(item: item),
+    ),
   );
 }
 
@@ -55,7 +59,7 @@ class _RestockScreenState extends State<RestockScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = ShopTheme.of(context);
     final item = widget.item;
     final cost = _unitCost;
     final canConfirm = cost != null && cost >= 0 && _count >= 1;
@@ -63,13 +67,44 @@ class _RestockScreenState extends State<RestockScreen> {
     final newQty = item.quantity + _count;
     final newAvgCost = canConfirm
         ? (item.hasCost
-            ? (item.quantity * item.costPrice + _count * cost) / newQty
-            : cost)
+              ? (item.quantity * item.costPrice + _count * cost) / newQty
+              : cost)
         : null;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('buy stock')),
-      body: ListView(
+    return ShopPage(
+      title: const Padding(
+        padding: EdgeInsets.symmetric(horizontal: ShopSpacing.lg),
+        child: Text('buy stock'),
+      ),
+      padding: EdgeInsets.zero,
+      scrollable: false,
+      leading: const AppBackButton(),
+      bottomBar: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.xl,
+          AppSpacing.sm,
+          AppSpacing.xl,
+          AppSpacing.lg,
+        ),
+        child: SizedBox(
+          width: double.infinity,
+          child: ShopButton.accent(
+            onPressed: canConfirm
+                ? () => Navigator.pop(
+                    context,
+                    RestockResult(count: _count, unitCost: cost),
+                  )
+                : null,
+            style: const ShopButtonStyle(minimumSize: Size(0, 44)),
+            child: Text(
+              canConfirm
+                  ? 'Add $_count units · ${Format.money(cost * _count)}'
+                  : 'Enter units and cost',
+            ),
+          ),
+        ),
+      ),
+      child: ListView(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.xl,
           AppSpacing.lg,
@@ -104,11 +139,11 @@ class _RestockScreenState extends State<RestockScreen> {
             'Units received',
             style: theme.textTheme.titleSmall?.copyWith(
               fontWeight: FontWeight.w700,
-              color: MetroTheme.of(context).colors.foreground,
+              color: ShopTheme.of(context).colors.foreground,
             ),
           ),
-          const SizedBox(height: MetroSpacing.xxs),
-          MetroNumberBox<int>(
+          const SizedBox(height: ShopSpacing.xxs),
+          ShopNumberBox<int>(
             value: _count,
             min: 1,
             max: 999999,
@@ -120,12 +155,13 @@ class _RestockScreenState extends State<RestockScreen> {
             },
           ),
           const SizedBox(height: AppSpacing.lg),
-          MetroTextField(
+          ShopTextField(
             controller: _costCtrl,
             label: const Text('Cost per unit'),
-            supportingText:
-                const Text('What you paid per unit in this purchase'),
-            prefix: const Icon(Icons.shopping_bag_outlined, size: 18),
+            supportingText: const Text(
+              'What you paid per unit in this purchase',
+            ),
+            prefix: const Icon(ShopIcons.shopping_bag_outlined, size: 18),
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [
               FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
@@ -133,7 +169,8 @@ class _RestockScreenState extends State<RestockScreen> {
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: AppSpacing.md),
-          MetroPanel(
+          Container(
+            color: ShopTheme.of(context).colors.surfaceVariant,
             margin: EdgeInsets.zero,
             child: Column(
               children: [
@@ -158,33 +195,6 @@ class _RestockScreenState extends State<RestockScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.xl,
-            AppSpacing.sm,
-            AppSpacing.xl,
-            AppSpacing.lg,
-          ),
-          child: SizedBox(
-            width: double.infinity,
-            child: MetroButton.accent(
-              onPressed: canConfirm
-                  ? () => Navigator.pop(
-                        context,
-                        RestockResult(count: _count, unitCost: cost),
-                      )
-                  : null,
-              style: const MetroButtonStyle(minimumSize: Size(0, 44)),
-              child: Text(
-                canConfirm
-                    ? 'Add $_count units · ${formatMoney(cost * _count)}'
-                    : 'Enter units and cost',
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -198,13 +208,13 @@ class _SummaryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = ShopTheme.of(context);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(label, style: theme.textTheme.bodyMedium),
         Text(
-          valueText ?? (value != null ? formatMoney(value!) : '—'),
+          valueText ?? (value != null ? Format.money(value!) : '—'),
           style: theme.textTheme.bodyMedium?.copyWith(
             fontWeight: FontWeight.w600,
           ),

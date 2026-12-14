@@ -1,4 +1,4 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:bloc_pod/bloc_pod.dart';
 
 import '../models/bulk_shipment_line_model.dart';
 import '../models/bulk_shipment_model.dart';
@@ -31,8 +31,7 @@ class BulkOrderDraftCubit extends Cubit<BulkOrderDraftState> {
         sellerLabel: bulk.sellerLabel,
         agreedPrice: bulk.agreedPrice > 0 ? '${bulk.agreedPrice}' : '',
         qualityNotes: bulk.qualityNotes,
-        deliveryCharge:
-            bulk.deliveryCharge > 0 ? '${bulk.deliveryCharge}' : '',
+        deliveryCharge: bulk.deliveryCharge > 0 ? '${bulk.deliveryCharge}' : '',
         notes: bulk.notes ?? '',
         lines: List.of(bulk.lines),
       ),
@@ -62,8 +61,10 @@ class BulkOrderDraftCubit extends Cubit<BulkOrderDraftState> {
     final lines = List<BulkShipmentLine>.of(state.lines);
     final trimmed = name.trim();
     if (index >= 0 && index < lines.length) {
-      lines[index] =
-          lines[index].copyWith(name: trimmed, expectedQty: expectedQty);
+      lines[index] = lines[index].copyWith(
+        name: trimmed,
+        expectedQty: expectedQty,
+      );
     } else if (trimmed.isNotEmpty && expectedQty > 0) {
       lines.add(BulkShipmentLine(name: trimmed, expectedQty: expectedQty));
     }

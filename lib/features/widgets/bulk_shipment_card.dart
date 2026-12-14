@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:shop/ui/shop_ui.dart';
 
 import '../../models/bulk_shipment_model.dart';
 import '../../ui/format.dart';
@@ -17,16 +17,14 @@ class BulkShipmentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = ShopTheme.of(context);
     final scheme = theme.colorScheme;
 
-    return Material(
+    return ShopSurface(
       color: scheme.surface,
-      shape: RoundedRectangleBorder(
-        side: BorderSide(color: scheme.outlineVariant),
-      ),
+      border: Border.all(color: scheme.outlineVariant),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
+      child: ShopTap(
         onTap: onTap,
         child: Padding(
           padding: AppSpacing.card,
@@ -43,9 +41,8 @@ class BulkShipmentCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Chip(
+                  ShopChip(
                     label: Text(shipment.status.label),
-                    visualDensity: VisualDensity.compact,
                     padding: EdgeInsets.zero,
                     side: BorderSide(color: scheme.outlineVariant),
                   ),
@@ -53,8 +50,8 @@ class BulkShipmentCard extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
-                '${formatMoney(shipment.agreedPrice)} lot'
-                '${shipment.deliveryCharge > 0 ? ' · ${formatMoney(shipment.deliveryCharge)} delivery' : ''}',
+                '${Format.money(shipment.agreedPrice)} lot'
+                '${shipment.deliveryCharge > 0 ? ' · ${Format.money(shipment.deliveryCharge)} delivery' : ''}',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
@@ -63,7 +60,11 @@ class BulkShipmentCard extends StatelessWidget {
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   '${shipment.lines.length} types'
-                  '${shipment.status.index >= BulkShipmentStatus.counted.index ? ' · ${shipment.actualUnitCount} units' : shipment.expectedUnitCount > 0 ? ' · ~${shipment.expectedUnitCount} expected' : ''}',
+                  '${shipment.status.index >= BulkShipmentStatus.counted.index
+                      ? ' · ${shipment.actualUnitCount} units'
+                      : shipment.expectedUnitCount > 0
+                      ? ' · ~${shipment.expectedUnitCount} expected'
+                      : ''}',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
@@ -87,7 +88,7 @@ class BulkShipmentCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Icon(Icons.chevron_right, color: scheme.primary),
+                  Icon(ShopIcons.chevron_right, color: scheme.primary),
                 ],
               ),
             ],

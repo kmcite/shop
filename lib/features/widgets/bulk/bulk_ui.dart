@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:shop/ui/shop_ui.dart';
 
 import '../../../models/bulk_shipment_model.dart';
 import '../../../ui/spacing.dart';
 import '../../bulk/bulk_step_access.dart';
-import '../../design/metro.dart';
 
 /// Shared page chrome for bulk flow screens.
 class BulkFlowScaffold extends StatelessWidget {
@@ -26,9 +25,9 @@ class BulkFlowScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     final body = ListView(
       padding: EdgeInsets.fromLTRB(
-        embedded ? MetroSpacing.lg : AppSpacing.lg,
-        embedded ? MetroSpacing.xs : AppSpacing.lg,
-        embedded ? MetroSpacing.sm : AppSpacing.lg,
+        embedded ? ShopSpacing.lg : 0,
+        embedded ? ShopSpacing.xs : AppSpacing.md,
+        embedded ? ShopSpacing.sm : 0,
         AppSpacing.xxl,
       ),
       children: children,
@@ -36,22 +35,36 @@ class BulkFlowScaffold extends StatelessWidget {
 
     if (embedded) return body;
 
-    return Scaffold(
-      appBar: AppBar(title: Text(title.toLowerCase())),
-      body: body,
-      bottomNavigationBar: bottom == null
+    return ShopPage(
+      title: Text(title.toLowerCase()),
+      padding: const EdgeInsets.fromLTRB(
+        ShopSpacing.lg,
+        ShopSpacing.xs,
+        ShopSpacing.lg,
+        0,
+      ),
+      scrollable: false,
+      leading: ShopIconButton(
+        icon: const Icon(ShopIcons.arrow_back, size: 20),
+        semanticLabel: 'Back',
+        onPressed: () => Navigator.of(context).maybePop(),
+        style: const ShopButtonStyle(
+          minimumSize: Size.square(40),
+          padding: EdgeInsets.zero,
+        ),
+      ),
+      bottomBar: bottom == null
           ? null
-          : SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  AppSpacing.sm,
-                  AppSpacing.lg,
-                  AppSpacing.lg,
-                ),
-                child: bottom,
+          : Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.sm,
+                AppSpacing.lg,
+                AppSpacing.lg,
               ),
+              child: bottom,
             ),
+      child: body,
     );
   }
 }
@@ -63,15 +76,15 @@ class BulkIntroText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final metro = MetroTheme.of(context);
+    final shopTheme = ShopTheme.of(context);
     return Text(
       text,
       textAlign: TextAlign.left,
-      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: metro.colors.mutedForeground,
-            height: 1.25,
-            fontWeight: FontWeight.w300,
-          ),
+      style: ShopTheme.of(context).textTheme.bodyMedium?.copyWith(
+        color: shopTheme.colors.mutedForeground,
+        height: 1.25,
+        fontWeight: FontWeight.w300,
+      ),
     );
   }
 }
@@ -92,8 +105,8 @@ class BulkSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final metro = MetroTheme.of(context);
+    final theme = ShopTheme.of(context);
+    final shopTheme = ShopTheme.of(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -109,7 +122,7 @@ class BulkSection extends StatelessWidget {
                     title.toLowerCase(),
                     style: theme.textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w300,
-                      color: metro.colors.mutedForeground,
+                      color: shopTheme.colors.mutedForeground,
                     ),
                   ),
                   if (subtitle != null) ...[
@@ -117,7 +130,7 @@ class BulkSection extends StatelessWidget {
                     Text(
                       subtitle!.toLowerCase(),
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: metro.colors.mutedForeground,
+                        color: shopTheme.colors.mutedForeground,
                       ),
                     ),
                   ],
@@ -134,7 +147,7 @@ class BulkSection extends StatelessWidget {
   }
 }
 
-/// Flat Metro panel — solid chrome fill, zero radius, no decorative chrome.
+/// Flat Shop panel — solid chrome fill, zero radius, no decorative chrome.
 class BulkOutlineGroup extends StatelessWidget {
   const BulkOutlineGroup({
     super.key,
@@ -149,10 +162,10 @@ class BulkOutlineGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final metro = MetroTheme.of(context);
+    final shopTheme = ShopTheme.of(context);
 
     return ColoredBox(
-      color: color ?? metro.colors.surface,
+      color: color ?? shopTheme.colors.surface,
       child: Padding(
         padding: padding ?? AppSpacing.card,
         child: child,
@@ -177,7 +190,7 @@ class BulkListTileRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final metro = MetroTheme.of(context);
+    final shopTheme = ShopTheme.of(context);
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
@@ -194,17 +207,17 @@ class BulkListTileRow extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+                  style: ShopTheme.of(context).textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 if (subtitle != null) ...[
                   const SizedBox(height: 2),
                   Text(
                     subtitle!,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: metro.colors.mutedForeground,
-                        ),
+                    style: ShopTheme.of(context).textTheme.bodySmall?.copyWith(
+                      color: shopTheme.colors.mutedForeground,
+                    ),
                   ),
                 ],
               ],
@@ -217,14 +230,31 @@ class BulkListTileRow extends StatelessWidget {
   }
 }
 
-/// Sharp index badge (replaces circular avatars in Metro lists).
+/// Sharp index badge (replaces circular avatars in Shop lists).
 class BulkIndexBadge extends StatelessWidget {
   const BulkIndexBadge(this.index, {super.key});
 
   final int index;
 
   @override
-  Widget build(BuildContext context) => MetroBadge.index(index);
+  Widget build(BuildContext context) {
+    final shopTheme = ShopTheme.of(context);
+    return Container(
+      width: 28,
+      height: 28,
+      color: shopTheme.colors.accent,
+      alignment: Alignment.center,
+      child: Text(
+        '$index',
+        style: ShopTheme.of(context).textTheme.labelLarge?.copyWith(
+          color: shopTheme.colors.onAccent,
+          fontWeight: FontWeight.w600,
+          fontSize: 11,
+          height: 1,
+        ),
+      ),
+    );
+  }
 }
 
 class BulkErrorText extends StatelessWidget {
@@ -239,9 +269,9 @@ class BulkErrorText extends StatelessWidget {
       padding: const EdgeInsets.only(top: AppSpacing.md),
       child: Text(
         message!,
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.error,
-            ),
+        style: ShopTheme.of(context).textTheme.bodySmall?.copyWith(
+          color: ShopTheme.of(context).colorScheme.error,
+        ),
       ),
     );
   }
@@ -290,23 +320,27 @@ class BulkReadOnlyBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final metro = MetroTheme.of(context);
+    final shopTheme = ShopTheme.of(context);
     return BulkOutlineGroup(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
         vertical: AppSpacing.md,
       ),
-      color: metro.colors.accent.withValues(alpha: 0.12),
+      color: shopTheme.colors.accent.withValues(alpha: 0.12),
       child: Row(
         children: [
-          Icon(Icons.lock_outline, size: 20, color: metro.colors.accent),
+          Icon(
+            ShopIcons.lock_outline,
+            size: 20,
+            color: shopTheme.colors.accent,
+          ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
               message.toLowerCase(),
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+              style: ShopTheme.of(context).textTheme.bodySmall?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
@@ -329,9 +363,9 @@ class BulkStickyPrimaryButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: double.infinity,
-      child: MetroButton.accent(
+      child: ShopButton.accent(
         onPressed: onPressed,
-        style: const MetroButtonStyle(minimumSize: Size(0, 44)),
+        style: const ShopButtonStyle(minimumSize: Size(0, 44)),
         child: Text(label.toLowerCase()),
       ),
     );

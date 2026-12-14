@@ -1,18 +1,18 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter/material.dart';
-import 'package:shop/business/shop_cubit.dart';
+import 'package:flutter_pod/flutter_pod.dart';
+import 'package:shop/business/shop_pods.dart';
+import 'package:shop/ui/shop_ui.dart';
 
 import '../../models/bulk_shipment_model.dart';
 import '../../ui/format.dart';
 import '../../ui/spacing.dart';
-import '../design/metro.dart';
+import '../widgets/app_back_button.dart';
 import '../widgets/bulk_progress_stepper.dart';
 
 class BulkHistoryScreen extends StatelessWidget {
   const BulkHistoryScreen({super.key});
 
   static Route<void> route(BuildContext context) {
-    return metroRoute(
+    return ShopPageRoute(
       context: context,
       builder: (_) => const BulkHistoryScreen(),
     );
@@ -20,12 +20,18 @@ class BulkHistoryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final completed = context.watch<ShopCubit>().state.completedBulkShipments;
-    final theme = Theme.of(context);
+    final completed = context.watch(shopCubitPod).completedBulkShipments;
+    final theme = ShopTheme.of(context);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Bulk history')),
-      body: completed.isEmpty
+    return ShopPage(
+      title: const Padding(
+        padding: EdgeInsets.symmetric(horizontal: ShopSpacing.lg),
+        child: Text('Bulk history'),
+      ),
+      padding: EdgeInsets.zero,
+      scrollable: false,
+      leading: const AppBackButton(),
+      child: completed.isEmpty
           ? Center(
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.xxl),
@@ -33,7 +39,7 @@ class BulkHistoryScreen extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(
-                      Icons.history,
+                      ShopIcons.history,
                       size: 56,
                       color: theme.colorScheme.primary,
                     ),
@@ -65,8 +71,9 @@ class BulkHistoryScreen extends StatelessWidget {
                 final bulk = completed[index];
                 return _BulkHistoryCard(
                   shipment: bulk,
-                  onTap: () =>
-                      context.read<ShopCubit>().openBulkShipment(bulk.id),
+                  onTap: () => context
+                      .read(shopCubitPod.notifier)
+                      .openBulkShipment(bulk.id),
                 );
               },
             ),
@@ -85,17 +92,14 @@ class _BulkHistoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = ShopTheme.of(context);
     final scheme = theme.colorScheme;
 
-    return Material(
+    return ShopSurface(
       color: scheme.surfaceContainerLow,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.zero,
-        side: BorderSide(color: scheme.outlineVariant),
-      ),
+      border: Border.all(color: scheme.outlineVariant),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
+      child: ShopTap(
         onTap: onTap,
         child: Padding(
           padding: AppSpacing.card,
@@ -112,12 +116,12 @@ class _BulkHistoryCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Icon(Icons.check_circle, color: scheme.primary, size: 22),
+                  Icon(ShopIcons.check_circle, color: scheme.primary, size: 22),
                 ],
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
-                '${shipment.lines.length} types · ${shipment.actualUnitCount} units · ${formatMoney(shipment.totalPaid)} paid',
+                '${shipment.lines.length} types · ${shipment.actualUnitCount} units · ${Format.money(shipment.totalPaid)} paid',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
@@ -130,29 +134,29 @@ class _BulkHistoryCard extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.md),
               _DateRow(
-                icon: Icons.handshake_outlined,
+                icon: ShopIcons.handshake_outlined,
                 label: 'Ordered',
-                value: formatBulkDate(shipment.createdAt),
+                value: Format.bulkDate(shipment.createdAt),
               ),
               _DateRow(
-                icon: Icons.local_shipping_outlined,
+                icon: ShopIcons.local_shipping_outlined,
                 label: 'Received',
-                value: formatBulkDate(shipment.receivedAt),
+                value: Format.bulkDate(shipment.receivedAt),
               ),
               _DateRow(
-                icon: Icons.inventory_outlined,
+                icon: ShopIcons.inventory_outlined,
                 label: 'Counted',
-                value: formatBulkDate(shipment.countedAt),
+                value: Format.bulkDate(shipment.countedAt),
               ),
               _DateRow(
-                icon: Icons.sell_outlined,
+                icon: ShopIcons.sell_outlined,
                 label: 'Priced',
-                value: formatBulkDate(shipment.pricedAt),
+                value: Format.bulkDate(shipment.pricedAt),
               ),
               _DateRow(
-                icon: Icons.check_circle_outline,
+                icon: ShopIcons.check_circle_outline,
                 label: 'Stocked in',
-                value: formatBulkDate(shipment.completedAt),
+                value: Format.bulkDate(shipment.completedAt),
                 emphasize: true,
               ),
             ],
@@ -178,7 +182,7 @@ class _DateRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = ShopTheme.of(context);
     final scheme = theme.colorScheme;
 
     return Padding(

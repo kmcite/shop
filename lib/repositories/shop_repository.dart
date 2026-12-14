@@ -52,6 +52,7 @@ abstract interface class ShopRepository {
     required double price,
     required double costPrice,
     required int quantity,
+    String? imagePath,
   });
 
   /// Adds [count] units bought at [unitCost] each. Stock grows and the
@@ -105,30 +106,29 @@ class SharedDbShopRepository implements ShopRepository {
   static const customersCollection = 'shop_customers';
   static const customerLedgerCollection = 'shop_customer_ledger';
 
-  SharedDatabase? _db;
+  bool _connected = false;
 
-  SharedDatabase get _database {
-    final db = _db;
-    if (db == null) {
+  void _requireConnected() {
+    if (!_connected) {
       throw StateError('Repository is not connected; run InitializeCommand.');
     }
-    return db;
   }
 
   @override
   Future<void> connect() async {
-    final db = await SharedDatabase.open();
-    await db.ensureCollection(itemsCollection);
-    await db.ensureCollection(salesCollection);
-    await db.ensureCollection(bulksCollection);
-    await db.ensureCollection(customersCollection);
-    await db.ensureCollection(customerLedgerCollection);
-    _db = db;
+    await SharedDatabase.open();
+    await SharedDatabase.ensureCollection(itemsCollection);
+    await SharedDatabase.ensureCollection(salesCollection);
+    await SharedDatabase.ensureCollection(bulksCollection);
+    await SharedDatabase.ensureCollection(customersCollection);
+    await SharedDatabase.ensureCollection(customerLedgerCollection);
+    _connected = true;
   }
 
   @override
   Future<List<ShopItem>> getItems() async {
-    final records = await _database.getAll(itemsCollection);
+    _requireConnected();
+    final records = await SharedDatabase.getAll(itemsCollection);
     return records.map(ShopItem.fromRecord).toList()..sort(
       (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
     );
@@ -136,7 +136,8 @@ class SharedDbShopRepository implements ShopRepository {
 
   @override
   Future<List<ShopSale>> getSales() async {
-    final records = await _database.getAll(salesCollection);
+    _requireConnected();
+    final records = await SharedDatabase.getAll(salesCollection);
     return records.map(ShopSale.fromRecord).toList()
       ..sort((a, b) => b.soldAt.compareTo(a.soldAt));
   }
@@ -147,12 +148,15 @@ class SharedDbShopRepository implements ShopRepository {
     required double price,
     required double costPrice,
     required int quantity,
+    String? imagePath,
   }) {
-    return _database.put(itemsCollection, {
+    _requireConnected();
+    return SharedDatabase.put(itemsCollection, {
       'name': name.trim(),
       'price': price,
       'quantity': quantity,
       'costPrice': costPrice,
+      'imagePath': ?imagePath,
     });
   }
 
@@ -162,6 +166,7 @@ class SharedDbShopRepository implements ShopRepository {
     required int count,
     required double unitCost,
   }) async {
+    _requireConnected();
     if (count < 1) return;
     final newQty = item.quantity + count;
     // Weighted-average cost across all purchases. When no cost was ever
@@ -169,7 +174,7 @@ class SharedDbShopRepository implements ShopRepository {
     final newCost = item.costPrice > 0
         ? (item.quantity * item.costPrice + count * unitCost) / newQty
         : unitCost;
-    await _database.put(
+    await SharedDatabase.put(
       itemsCollection,
       item.copyWith(quantity: newQty, costPrice: newCost).toData(),
       id: item.id,
@@ -178,7 +183,8 @@ class SharedDbShopRepository implements ShopRepository {
 
   @override
   Future<void> updateItem(ShopItem item) {
-    return _database.put(
+    _requireConnected();
+    return SharedDatabase.put(
       itemsCollection,
       item.toData(),
       id: item.id,
@@ -187,11 +193,13 @@ class SharedDbShopRepository implements ShopRepository {
 
   @override
   Future<void> deleteItem(String id) {
-    return _database.removeById(itemsCollection, id);
+    _requireConnected();
+    return SharedDatabase.removeById(itemsCollection, id);
   }
 
   @override
   Future<void> sellMany(List<SaleLineRequest> requests) async {
+    _requireConnected();
     if (requests.isEmpty) return;
 
     final items = <String, ShopItem>{};
@@ -234,14 +242,14 @@ class SharedDbShopRepository implements ShopRepository {
     for (final entry in deduct.entries) {
       final item = items[entry.key]!;
       final updated = item.copyWith(quantity: item.quantity - entry.value);
-      await _database.put(
+      await SharedDatabase.put(
         itemsCollection,
         updated.toData(),
         id: item.id,
       );
     }
 
-    await _database.put(salesCollection, {
+    await SharedDatabase.put(salesCollection, {
       'soldAt': soldAt.toIso8601String(),
       'lines': saleLines.map((l) => l.toJson()).toList(),
       'total': saleLines.fold<double>(0, (s, l) => s + l.total),
@@ -251,29 +259,32 @@ class SharedDbShopRepository implements ShopRepository {
 
   @override
   Future<List<ShopCustomer>> getCustomers() async {
-    final records = await _database.getAll(customersCollection);
-    return records.map(ShopCustomer.fromRecord).toList()
-      ..sort(
-        (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
-      );
+    _requireConnected();
+    final records = await SharedDatabase.getAll(customersCollection);
+    return records.map(ShopCustomer.fromRecord).toList()..sort(
+      (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+    );
   }
 
   @override
   Future<List<CustomerLedgerEntry>> getCustomerLedger(String customerId) async {
+    _requireConnected();
     final all = await getAllCustomerLedger();
     return all.where((e) => e.customerId == customerId).toList();
   }
 
   @override
   Future<List<CustomerLedgerEntry>> getAllCustomerLedger() async {
-    final records = await _database.getAll(customerLedgerCollection);
+    _requireConnected();
+    final records = await SharedDatabase.getAll(customerLedgerCollection);
     return records.map(CustomerLedgerEntry.fromRecord).toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   }
 
   @override
   Future<String> upsertCustomer(ShopCustomer customer) {
-    return _database.put(
+    _requireConnected();
+    return SharedDatabase.put(
       customersCollection,
       customer.toData(),
       id: customer.id.isEmpty ? null : customer.id,
@@ -282,11 +293,12 @@ class SharedDbShopRepository implements ShopRepository {
 
   @override
   Future<void> deleteCustomer(String id) async {
+    _requireConnected();
     final ledger = await getCustomerLedger(id);
     for (final entry in ledger) {
-      await _database.removeById(customerLedgerCollection, entry.id);
+      await SharedDatabase.removeById(customerLedgerCollection, entry.id);
     }
-    await _database.removeById(customersCollection, id);
+    await SharedDatabase.removeById(customersCollection, id);
   }
 
   @override
@@ -296,6 +308,7 @@ class SharedDbShopRepository implements ShopRepository {
     double amountPaid = 0,
     String note = '',
   }) async {
+    _requireConnected();
     if (lines.isEmpty) return;
     if (amountPaid < 0) {
       throw StateError('Payment cannot be negative.');
@@ -349,8 +362,10 @@ class SharedDbShopRepository implements ShopRepository {
       );
     }
 
-    final saleTotal =
-        saleLines.fold<double>(0, (sum, line) => sum + line.total);
+    final saleTotal = saleLines.fold<double>(
+      0,
+      (sum, line) => sum + line.total,
+    );
     if (amountPaid > saleTotal + 0.005) {
       throw StateError(
         'Payment ${amountPaid.toStringAsFixed(2)} exceeds sale total '
@@ -361,14 +376,14 @@ class SharedDbShopRepository implements ShopRepository {
     for (final entry in deduct.entries) {
       final item = items[entry.key]!;
       final updated = item.copyWith(quantity: item.quantity - entry.value);
-      await _database.put(
+      await SharedDatabase.put(
         itemsCollection,
         updated.toData(),
         id: item.id,
       );
     }
 
-    final saleId = await _database.put(salesCollection, {
+    final saleId = await SharedDatabase.put(salesCollection, {
       'soldAt': soldAt.toIso8601String(),
       'lines': saleLines.map((l) => l.toJson()).toList(),
       'total': saleTotal,
@@ -378,7 +393,7 @@ class SharedDbShopRepository implements ShopRepository {
       'credit': true,
     });
 
-    await _database.put(customerLedgerCollection, {
+    await SharedDatabase.put(customerLedgerCollection, {
       'customerId': customerId,
       'kind': CustomerLedgerKind.sale.name,
       'createdAt': soldAt.toIso8601String(),
@@ -389,10 +404,12 @@ class SharedDbShopRepository implements ShopRepository {
     });
 
     if (amountPaid > 0) {
-      await _database.put(customerLedgerCollection, {
+      await SharedDatabase.put(customerLedgerCollection, {
         'customerId': customerId,
         'kind': CustomerLedgerKind.payment.name,
-        'createdAt': soldAt.add(const Duration(milliseconds: 1)).toIso8601String(),
+        'createdAt': soldAt
+            .add(const Duration(milliseconds: 1))
+            .toIso8601String(),
         'lines': <Map<String, dynamic>>[],
         'amount': amountPaid,
         'note': note.trim().isEmpty ? 'Paid with sale' : note.trim(),
@@ -407,10 +424,11 @@ class SharedDbShopRepository implements ShopRepository {
     required double amount,
     String note = '',
   }) async {
+    _requireConnected();
     if (amount <= 0) {
       throw StateError('Payment must be greater than zero.');
     }
-    await _database.put(customerLedgerCollection, {
+    await SharedDatabase.put(customerLedgerCollection, {
       'customerId': customerId,
       'kind': CustomerLedgerKind.payment.name,
       'createdAt': DateTime.now().toIso8601String(),
@@ -421,14 +439,21 @@ class SharedDbShopRepository implements ShopRepository {
   }
 
   @override
-  Future<void> clearAllSales() => _database.removeAll(salesCollection);
+  Future<void> clearAllSales() {
+    _requireConnected();
+    return SharedDatabase.removeAll(salesCollection);
+  }
 
   @override
-  Future<void> clearAllItems() => _database.removeAll(itemsCollection);
+  Future<void> clearAllItems() {
+    _requireConnected();
+    return SharedDatabase.removeAll(itemsCollection);
+  }
 
   @override
   Future<List<BulkShipment>> getBulkShipments({bool activeOnly = false}) async {
-    final records = await _database.getAll(bulksCollection);
+    _requireConnected();
+    final records = await SharedDatabase.getAll(bulksCollection);
     final bulks = records.map(BulkShipment.fromRecord).toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     if (!activeOnly) return bulks;
@@ -437,14 +462,16 @@ class SharedDbShopRepository implements ShopRepository {
 
   @override
   Future<BulkShipment?> getBulkShipment(String id) async {
-    final record = await _database.getById(bulksCollection, id);
+    _requireConnected();
+    final record = await SharedDatabase.getById(bulksCollection, id);
     if (record == null) return null;
     return BulkShipment.fromRecord(record);
   }
 
   @override
   Future<String> saveBulkShipment(BulkShipment shipment) {
-    return _database.put(
+    _requireConnected();
+    return SharedDatabase.put(
       bulksCollection,
       shipment.toData(),
       id: shipment.id.isEmpty ? null : shipment.id,
@@ -453,21 +480,25 @@ class SharedDbShopRepository implements ShopRepository {
 
   @override
   Future<void> deleteBulkShipment(String id) {
-    return _database.removeById(bulksCollection, id);
+    _requireConnected();
+    return SharedDatabase.removeById(bulksCollection, id);
   }
 
   @override
-  Future<void> clearAllBulkShipments() => _database.removeAll(bulksCollection);
+  Future<void> clearAllBulkShipments() {
+    _requireConnected();
+    return SharedDatabase.removeAll(bulksCollection);
+  }
 
   @override
   Stream<void> watchShopData() {
-    final db = _database;
+    _requireConnected();
     late final StreamController<void> controller;
     final subs = <StreamSubscription<List<SharedRecord>>>[];
 
     void attach(String collection) {
       subs.add(
-        db.watchCollection(collection).listen((_) {
+        SharedDatabase.watchCollection(collection).listen((_) {
           if (!controller.isClosed) controller.add(null);
         }),
       );
@@ -494,16 +525,19 @@ class SharedDbShopRepository implements ShopRepository {
 
   @override
   void setPreference(String key, String value) {
-    _database.setPreference(key, value);
+    _requireConnected();
+    unawaited(SharedDatabase.setPreference(key, value));
   }
 
   @override
   Future<String?> getPreference(String key) {
-    return _database.getPreference(key);
+    _requireConnected();
+    return SharedDatabase.getPreference(key);
   }
 
   @override
   Future<void> clearPreference(String key) {
-    return _database.removePreference(key);
+    _requireConnected();
+    return SharedDatabase.removePreference(key);
   }
 }

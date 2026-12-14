@@ -1,12 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:shop/ui/shop_ui.dart';
 
 import '../../models/bulk_shipment_model.dart';
 import '../../ui/spacing.dart';
 import '../bulk/bulk_step_access.dart';
 import '../bulk/bulk_step_navigation.dart';
-import '../design/metro.dart';
 
-/// Sharp Metro step strip for the bulk lifecycle (order → receive → … → stock).
+/// Sharp Shop step strip for the bulk lifecycle (order → receive → … → stock).
 class BulkProgressStepper extends StatelessWidget {
   const BulkProgressStepper({
     super.key,
@@ -30,23 +29,22 @@ class BulkProgressStepper extends StatelessWidget {
   final ValueChanged<int>? onStepSelected;
 
   static const _steps = [
-    (BulkShipmentStatus.ordered, 'order', Icons.handshake_outlined),
-    (BulkShipmentStatus.received, 'receive', Icons.local_shipping_outlined),
-    (BulkShipmentStatus.counted, 'count', Icons.inventory_outlined),
-    (BulkShipmentStatus.priced, 'price', Icons.sell_outlined),
-    (BulkShipmentStatus.completed, 'stock', Icons.check_circle_outline),
+    (BulkShipmentStatus.ordered, 'order', ShopIcons.handshake_outlined),
+    (BulkShipmentStatus.received, 'receive', ShopIcons.local_shipping_outlined),
+    (BulkShipmentStatus.counted, 'count', ShopIcons.inventory_outlined),
+    (BulkShipmentStatus.priced, 'price', ShopIcons.sell_outlined),
+    (BulkShipmentStatus.completed, 'stock', ShopIcons.check_circle_outline),
   ];
 
   @override
   Widget build(BuildContext context) {
-    final metro = MetroTheme.of(context);
+    final shopTheme = ShopTheme.of(context);
     final allDone = current == BulkShipmentStatus.completed;
     final workflowIndex = allDone
         ? _steps.length - 1
         : current.isActive
-            ? BulkStepAccess.editableStepIndex(current)
-                .clamp(0, _steps.length - 1)
-            : _steps.length - 1;
+        ? BulkStepAccess.editableStepIndex(current).clamp(0, _steps.length - 1)
+        : _steps.length - 1;
     final activeIndex = selectedStepIndex ?? workflowIndex;
 
     return Row(
@@ -57,8 +55,8 @@ class BulkProgressStepper extends StatelessWidget {
               child: Container(
                 height: 2,
                 color: i <= activeIndex
-                    ? metro.colors.accent
-                    : metro.colors.mutedForeground.withValues(alpha: 0.25),
+                    ? shopTheme.colors.accent
+                    : shopTheme.colors.mutedForeground.withValues(alpha: 0.25),
               ),
             ),
           _StepTile(
@@ -68,7 +66,8 @@ class BulkProgressStepper extends StatelessWidget {
             isComplete: allDone || i < workflowIndex,
             isLocked: BulkStepAccess.isLocked(current, i),
             readOnly: BulkStepAccess.isReadOnly(current, i),
-            onTap: enableNavigation &&
+            onTap:
+                enableNavigation &&
                     (onStepSelected != null ||
                         BulkStepAccess.canNavigate(current, i))
                 ? () {
@@ -113,39 +112,39 @@ class _StepTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final metro = MetroTheme.of(context);
-    final subtle = metro.colors.mutedForeground;
+    final theme = ShopTheme.of(context);
+    final shopTheme = ShopTheme.of(context);
+    final subtle = shopTheme.colors.mutedForeground;
     final filled = !isLocked && (isActive || isComplete);
 
     final bg = isLocked
-        ? metro.colors.surface
+        ? shopTheme.colors.surface
         : filled
-            ? metro.colors.accent
-            : Colors.transparent;
+        ? shopTheme.colors.accent
+        : MacosColors.transparent;
     final border = isLocked
         ? subtle.withValues(alpha: 0.3)
         : filled
-            ? metro.colors.accent
-            : subtle.withValues(alpha: 0.45);
+        ? shopTheme.colors.accent
+        : subtle.withValues(alpha: 0.45);
     final iconColor = isLocked
         ? subtle
         : filled
-            ? Colors.white
-            : subtle;
+        ? MacosColors.white
+        : subtle;
     final labelColor = isLocked
         ? subtle
         : isActive
-            ? metro.colors.accent
-            : subtle;
+        ? shopTheme.colors.accent
+        : subtle;
 
     final tooltip = isLocked
         ? 'Complete earlier steps first'
         : readOnly
-            ? 'View ${label ?? 'step'} (read-only)'
-            : isActive
-                ? 'Continue ${label ?? 'step'}'
-                : 'Open ${label ?? 'step'}';
+        ? 'View ${label ?? 'step'} (read-only)'
+        : isActive
+        ? 'Continue ${label ?? 'step'}'
+        : 'Open ${label ?? 'step'}';
 
     final tile = AnimatedContainer(
       duration: const Duration(milliseconds: 160),
@@ -159,7 +158,7 @@ class _StepTile extends StatelessWidget {
       ),
       alignment: Alignment.center,
       child: Icon(
-        isLocked ? Icons.lock_outline : icon,
+        isLocked ? ShopIcons.lock_outline : icon,
         size: 18,
         color: iconColor,
       ),
@@ -182,14 +181,15 @@ class _StepTile extends StatelessWidget {
             label!,
             style: theme.textTheme.labelSmall?.copyWith(
               color: labelColor,
-              fontWeight:
-                  isActive && !isLocked ? FontWeight.w600 : FontWeight.w400,
+              fontWeight: isActive && !isLocked
+                  ? FontWeight.w600
+                  : FontWeight.w400,
             ),
           ),
         ],
       ],
     );
 
-    return Tooltip(message: tooltip, child: column);
+    return ShopTooltip(message: tooltip, child: column);
   }
 }

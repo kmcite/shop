@@ -1,14 +1,9 @@
-/// App shell: static bottom navigation across main shop screens.
+/// App shell: portrait bottom navigation across main shop screens.
 library;
 
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter/material.dart';
-import 'package:shop/business/bulk_order_draft_cubit.dart';
-import 'package:shop/business/shop_cubit.dart';
+import 'package:shop/ui/shop_ui.dart';
 
-import '../customers/customer_editor_sheet.dart';
 import '../customers/customers_screen.dart';
-import '../design/metro.dart';
 import '../sales/sales_screen.dart';
 import '../sell/sell_screen.dart';
 import '../settings/settings_screen.dart';
@@ -39,92 +34,76 @@ class _ShopHomeScreenState extends State<ShopHomeScreen> {
     setState(() => _tab = tab);
   }
 
+  void _goToIndex(int index) => _goTo(ShopHomeTab.values[index]);
+
   @override
   Widget build(BuildContext context) {
-    final metro = MetroTheme.of(context);
+    final shopTheme = ShopTheme.of(context);
 
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
+    return ShopPage(
+      scrollable: false,
+      padding: EdgeInsets.zero,
+      safeArea: false,
+      bottomBar: ShopBottomNavBar(
+        selectedIndex: _tab.index,
+        onSelect: _goToIndex,
+        destinations: const [
+          ShopBottomNavDestination(
+            icon: ShopIcons.inventory_2_outlined,
+            label: 'bulk',
+          ),
+          ShopBottomNavDestination(
+            icon: ShopIcons.point_of_sale_outlined,
+            label: 'sell',
+          ),
+          ShopBottomNavDestination(
+            icon: ShopIcons.receipt_long_outlined,
+            label: 'sales',
+          ),
+          ShopBottomNavDestination(
+            icon: ShopIcons.people_outline,
+            label: 'customers',
+          ),
+          ShopBottomNavDestination(
+            icon: ShopIcons.settings_outlined,
+            label: 'settings',
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SafeArea(
+            bottom: false,
+            child: Padding(
               padding: const EdgeInsets.fromLTRB(
-                MetroSpacing.lg,
-                MetroSpacing.sm,
-                MetroSpacing.lg,
-                MetroSpacing.xs,
+                ShopSpacing.lg,
+                ShopSpacing.sm,
+                ShopSpacing.lg,
+                ShopSpacing.xs,
               ),
               child: Text(
                 _titles[_tab]!,
-                style: metro.typography.header.copyWith(
+                style: shopTheme.typography.header.copyWith(
                   fontWeight: FontWeight.w200,
                 ),
               ),
             ),
-            Expanded(
-              child: IndexedStack(
-                index: _tab.index,
-                children: [
-                  const StockScreen(),
-                  SellScreen(
-                    embedded: true,
-                    onGoToStock: () => _goTo(ShopHomeTab.buyBulk),
-                  ),
-                  const SalesScreen(),
-                  const CustomersScreen(),
-                  const SettingsScreen(embedded: true),
-                ],
-              ),
+          ),
+          Expanded(
+            child: IndexedStack(
+              index: _tab.index,
+              children: [
+                const StockScreen(),
+                SellScreen(
+                  embedded: true,
+                  onGoToStock: () => _goTo(ShopHomeTab.buyBulk),
+                ),
+                const SalesScreen(),
+                const CustomersScreen(),
+                const SettingsScreen(embedded: true),
+              ],
             ),
-          ],
-        ),
-      ),
-      floatingActionButton: switch (_tab) {
-        ShopHomeTab.buyBulk => FloatingActionButton(
-            onPressed: () {
-              context.read<ShopCubit>().startBulkFlow(
-                    context.read<BulkOrderDraftCubit>(),
-                  );
-            },
-            tooltip: 'New bulk',
-            child: const Icon(MetroIcons.addBulk),
-          ),
-        ShopHomeTab.customers => FloatingActionButton(
-            onPressed: () => openCustomerEditor(context),
-            tooltip: 'Add customer',
-            child: const Icon(MetroIcons.addCustomer),
-          ),
-        _ => null,
-      },
-      bottomNavigationBar: MetroStaticBottomBar(
-        selectedIndex: _tab.index,
-        items: [
-          MetroBottomItem(
-            icon: MetroIcons.stock,
-            label: 'buy bulk',
-            onTap: () => _goTo(ShopHomeTab.buyBulk),
-          ),
-          MetroBottomItem(
-            icon: MetroIcons.sell,
-            label: 'sell',
-            onTap: () => _goTo(ShopHomeTab.sell),
-          ),
-          MetroBottomItem(
-            icon: MetroIcons.sales,
-            label: 'sales',
-            onTap: () => _goTo(ShopHomeTab.sales),
-          ),
-          MetroBottomItem(
-            icon: MetroIcons.customers,
-            label: 'customers',
-            onTap: () => _goTo(ShopHomeTab.customers),
-          ),
-          MetroBottomItem(
-            icon: MetroIcons.settings,
-            label: 'settings',
-            onTap: () => _goTo(ShopHomeTab.settings),
           ),
         ],
       ),

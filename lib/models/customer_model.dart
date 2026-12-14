@@ -15,10 +15,10 @@ class ShopCustomer {
   final String note;
 
   Map<String, dynamic> toData() => {
-        'name': name.trim(),
-        'note': note.trim(),
-        'createdAt': createdAt.toIso8601String(),
-      };
+    'name': name.trim(),
+    'note': note.trim(),
+    'createdAt': createdAt.toIso8601String(),
+  };
 
   static ShopCustomer fromRecord(SharedRecord record) {
     final data = record.data;
@@ -26,7 +26,8 @@ class ShopCustomer {
       id: record.id,
       name: (data['name'] as String? ?? '').trim(),
       note: (data['note'] as String? ?? '').trim(),
-      createdAt: DateTime.tryParse(data['createdAt'] as String? ?? '') ??
+      createdAt:
+          DateTime.tryParse(data['createdAt'] as String? ?? '') ??
           DateTime.fromMillisecondsSinceEpoch(0),
     );
   }
@@ -61,12 +62,12 @@ class CustomerSaleLine {
   final double total;
 
   Map<String, dynamic> toJson() => {
-        'itemId': itemId,
-        'itemName': itemName,
-        'quantity': quantity,
-        'unitPrice': unitPrice,
-        'total': total,
-      };
+    'itemId': itemId,
+    'itemName': itemName,
+    'quantity': quantity,
+    'unitPrice': unitPrice,
+    'total': total,
+  };
 
   static CustomerSaleLine fromJson(Map<String, dynamic> json) {
     final qty = (json['quantity'] as num?)?.toInt() ?? 0;
@@ -122,14 +123,14 @@ class CustomerLedgerEntry {
   }
 
   Map<String, dynamic> toData() => {
-        'customerId': customerId,
-        'kind': kind.name,
-        'createdAt': createdAt.toIso8601String(),
-        'lines': lines.map((l) => l.toJson()).toList(),
-        'amount': amount,
-        'note': note,
-        if (shopSaleId != null) 'shopSaleId': shopSaleId,
-      };
+    'customerId': customerId,
+    'kind': kind.name,
+    'createdAt': createdAt.toIso8601String(),
+    'lines': lines.map((l) => l.toJson()).toList(),
+    'amount': amount,
+    'note': note,
+    if (shopSaleId != null) 'shopSaleId': shopSaleId,
+  };
 
   static CustomerLedgerEntry fromRecord(SharedRecord record) {
     final data = record.data;
@@ -140,16 +141,19 @@ class CustomerLedgerEntry {
     final rawLines = data['lines'];
     final lines = rawLines is List
         ? rawLines
-            .whereType<Map>()
-            .map((e) => CustomerSaleLine.fromJson(Map<String, dynamic>.from(e)))
-            .toList()
+              .whereType<Map>()
+              .map(
+                (e) => CustomerSaleLine.fromJson(Map<String, dynamic>.from(e)),
+              )
+              .toList()
         : <CustomerSaleLine>[];
 
     return CustomerLedgerEntry(
       id: record.id,
       customerId: data['customerId'] as String? ?? '',
       kind: kind,
-      createdAt: DateTime.tryParse(data['createdAt'] as String? ?? '') ??
+      createdAt:
+          DateTime.tryParse(data['createdAt'] as String? ?? '') ??
           DateTime.fromMillisecondsSinceEpoch(0),
       lines: lines,
       amount: (data['amount'] as num?)?.toDouble() ?? 0,

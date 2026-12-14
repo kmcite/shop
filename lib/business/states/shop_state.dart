@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:shop/ui/shop_ui.dart';
 
 import '../../models/bulk_shipment_model.dart';
 import '../../models/customer_model.dart';
@@ -19,7 +19,7 @@ class ShopState {
     this.error,
     this.searchQuery = '',
     this.bootstraped = false,
-    this.themeMode = ThemeMode.system,
+    this.themeMode = ShopThemeMode.system,
   });
   final bool bootstraped;
 
@@ -47,9 +47,9 @@ class ShopState {
   /// Current inventory search text.
   final String searchQuery;
 
-  /// Light/dark preference; [ThemeMode.system] follows the platform
+  /// Light/dark preference; [ShopThemeMode.system] follows the platform
   /// until the user flips the toggle.
-  final ThemeMode themeMode;
+  final ShopThemeMode themeMode;
 
   bool get hasError => error != null;
 
@@ -98,9 +98,9 @@ class ShopState {
   }
 
   double get totalCustomerReceivables => customerAccounts.fold<double>(
-        0,
-        (sum, account) => sum + (account.remaining > 0 ? account.remaining : 0),
-      );
+    0,
+    (sum, account) => sum + (account.remaining > 0 ? account.remaining : 0),
+  );
 
   CustomerAccount? accountFor(String customerId) {
     for (final account in customerAccounts) {
@@ -119,7 +119,7 @@ class ShopState {
     Object? error = _keep,
     String? searchQuery,
     bool? bootstraped,
-    ThemeMode? themeMode,
+    ShopThemeMode? themeMode,
   }) {
     return ShopState(
       items: items ?? this.items,

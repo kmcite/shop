@@ -1,13 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:shop/ui/shop_ui.dart';
 import 'package:flutter/services.dart';
 
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:shop/business/bulk_order_draft_cubit.dart';
-import 'package:shop/business/shop_cubit.dart';
+import 'package:flutter_pod/flutter_pod.dart';
+import 'package:shop/business/shop_pods.dart';
+
 import '../../models/bulk_shipment_line_model.dart';
 import '../../models/bulk_shipment_model.dart';
 import '../../ui/spacing.dart';
-import '../design/metro.dart';
 import '../widgets/bulk/bulk_ui.dart';
 
 class BulkCountScreen extends StatefulWidget {
@@ -29,7 +28,7 @@ class BulkCountScreen extends StatefulWidget {
     String shipmentId, {
     bool readOnly = false,
   }) {
-    return metroRoute(
+    return ShopPageRoute(
       context: context,
       builder: (_) => BulkCountScreen(
         shipmentId: shipmentId,
@@ -44,7 +43,7 @@ class BulkCountScreen extends StatefulWidget {
 
 class _BulkCountScreenState extends State<BulkCountScreen> {
   BulkShipment? _bulk(BuildContext context) {
-    for (final b in context.watch<ShopCubit>().state.bulkShipments) {
+    for (final b in context.watch(shopCubitPod).bulkShipments) {
       if (b.id == widget.shipmentId) return b;
     }
     return null;
@@ -59,9 +58,11 @@ class _BulkCountScreenState extends State<BulkCountScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context.read<ShopCubit>().prepareBulkCountDraft(
+      context
+          .read(shopCubitPod.notifier)
+          .prepareBulkCountDraft(
             widget.shipmentId,
-            context.read<BulkOrderDraftCubit>(),
+            context.read(bulkOrderDraftCubitPod.notifier),
           );
     });
   }
@@ -76,26 +77,30 @@ class _BulkCountScreenState extends State<BulkCountScreen> {
 
   Future<void> _save(BuildContext context) async {
     FocusScope.of(context).unfocus();
-    await context.read<ShopCubit>().saveBulkCounted(
+    await context
+        .read(shopCubitPod.notifier)
+        .saveBulkCounted(
           widget.shipmentId,
-          context.read<BulkOrderDraftCubit>(),
+          context.read(bulkOrderDraftCubitPod.notifier),
         );
     if (!context.mounted) return;
-    if (context.read<BulkOrderDraftCubit>().state.error != null) return;
+    if (context.read(bulkOrderDraftCubitPod).error != null) return;
     if (widget.onStepCompleted != null) {
       widget.onStepCompleted!();
     } else {
       Navigator.pop(context);
     }
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Counts saved — set listing prices next')),
+    ShopScaffoldMessenger.of(context).showSnackBar(
+      const ShopSnackBar(content: Text('Counts saved — set listing prices next')),
     );
   }
 
   Future<void> _addSurprise(BuildContext context) async {
     final qty = int.tryParse(_qty.text.trim()) ?? 0;
-    context.read<BulkOrderDraftCubit>().addCountedLine(
+    context
+        .read(bulkOrderDraftCubitPod.notifier)
+        .addCountedLine(
           name: _name.text,
           actualQty: qty,
         );
@@ -109,8 +114,8 @@ class _BulkCountScreenState extends State<BulkCountScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final draft = context.watch<BulkOrderDraftCubit>().state;
-    final theme = Theme.of(context);
+    final draft = context.watch(bulkOrderDraftCubitPod);
+    final theme = ShopTheme.of(context);
     final scheme = theme.colorScheme;
 
     final ordered = <({int index, BulkShipmentLine line})>[];
@@ -126,8 +131,7 @@ class _BulkCountScreenState extends State<BulkCountScreen> {
     }
 
     final bulk = _bulk(context);
-    final status =
-        bulk?.status ?? BulkShipmentStatus.received;
+    final status = bulk?.status ?? BulkShipmentStatus.received;
 
     return BulkFlowScaffold(
       title: 'Open & count',
@@ -162,10 +166,13 @@ class _BulkCountScreenState extends State<BulkCountScreen> {
                     children: [
                       for (final entry in ordered)
                         _CountRow(
-                          key: ValueKey('ord-${entry.index}-${entry.line.name}'),
+                          key: ValueKey(
+                            'ord-${entry.index}-${entry.line.name}',
+                          ),
                           index: entry.index,
                           name: entry.line.name,
-                          qty: entry.line.actualQty ??
+                          qty:
+                              entry.line.actualQty ??
                               entry.line.expectedQty ??
                               1,
                           expectedHint: entry.line.expectedQty,
@@ -197,13 +204,13 @@ class _BulkCountScreenState extends State<BulkCountScreen> {
                       ),
                     ),
                   if (!widget.readOnly) ...[
-                    if (extras.isNotEmpty) const Divider(height: AppSpacing.xl),
+                    if (extras.isNotEmpty) const ShopDivider(height: AppSpacing.xl),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
                           flex: 2,
-                          child: MetroTextField(
+                          child: ShopTextField(
                             controller: _name,
                             focusNode: _surpriseNameFocus,
                             label: const Text('Type name'),
@@ -212,7 +219,7 @@ class _BulkCountScreenState extends State<BulkCountScreen> {
                         ),
                         const SizedBox(width: AppSpacing.sm),
                         Expanded(
-                          child: MetroTextField(
+                          child: ShopTextField(
                             controller: _qty,
                             label: const Text('Qty'),
                             keyboardType: TextInputType.number,
@@ -226,10 +233,16 @@ class _BulkCountScreenState extends State<BulkCountScreen> {
                       ],
                     ),
                     const SizedBox(height: AppSpacing.md),
-                    OutlinedButton.icon(
+                    ShopButton(
                       onPressed: () => _addSurprise(context),
-                      icon: const Icon(Icons.add),
-                      label: const Text('add extra type'),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(ShopIcons.add),
+                          SizedBox(width: AppSpacing.xs),
+                          Text('add extra type'),
+                        ],
+                      ),
                     ),
                   ] else if (extras.isEmpty)
                     Text(
@@ -302,7 +315,9 @@ class _CountRowState extends State<_CountRow> {
 
   void _sync(BuildContext context) {
     final qty = int.tryParse(_qty.text.trim()) ?? 0;
-    context.read<BulkOrderDraftCubit>().updateCountedLine(
+    context
+        .read(bulkOrderDraftCubitPod.notifier)
+        .updateCountedLine(
           index: widget.index,
           name: _name.text,
           actualQty: qty,
@@ -311,8 +326,8 @@ class _CountRowState extends State<_CountRow> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final theme = Theme.of(context);
+    final scheme = ShopTheme.of(context).colorScheme;
+    final theme = ShopTheme.of(context);
     final hint = widget.expectedHint;
 
     if (widget.readOnly) {
@@ -358,17 +373,16 @@ class _CountRowState extends State<_CountRow> {
         children: [
           Expanded(
             flex: 2,
-            child: MetroTextField(
+            child: ShopTextField(
               controller: _name,
               label: const Text('Type'),
-              supportingText:
-                  hint != null ? Text('Expected ~$hint') : null,
+              supportingText: hint != null ? Text('Expected ~$hint') : null,
               onChanged: (_) => _sync(context),
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
-            child: MetroTextField(
+            child: ShopTextField(
               controller: _qty,
               label: const Text('Counted'),
               keyboardType: TextInputType.number,
@@ -377,11 +391,16 @@ class _CountRowState extends State<_CountRow> {
             ),
           ),
           if (widget.canRemove)
-            IconButton(
-              tooltip: 'Remove',
-              onPressed: () =>
-                  context.read<BulkOrderDraftCubit>().removeLine(widget.index),
-              icon: Icon(Icons.close, color: scheme.error),
+            ShopIconButton(
+              semanticLabel: 'Remove',
+              onPressed: () => context
+                  .read(bulkOrderDraftCubitPod.notifier)
+                  .removeLine(widget.index),
+              icon: Icon(ShopIcons.close, color: scheme.error),
+              style: ShopButtonStyle(
+                minimumSize: const Size.square(36),
+                padding: EdgeInsets.zero,
+              ),
             ),
         ],
       ),

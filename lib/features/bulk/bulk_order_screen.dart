@@ -1,18 +1,16 @@
 import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter/material.dart';
-import 'package:shop/business/bulk_order_draft_cubit.dart';
-import 'package:shop/business/shop_cubit.dart';
+import 'package:flutter_pod/flutter_pod.dart';
+import 'package:shop/business/shop_pods.dart';
+import 'package:shop/ui/shop_ui.dart';
 
 import '../../ui/spacing.dart';
-import '../design/metro.dart';
 import '../widgets/bulk/bulk_ui.dart';
 
 class BulkOrderScreen extends StatelessWidget {
   const BulkOrderScreen({super.key});
 
   static Route<void> route(BuildContext context) {
-    return metroRoute(
+    return ShopPageRoute(
       context: context,
       builder: (_) => const BulkOrderScreen(),
     );
@@ -50,19 +48,23 @@ class _BulkOrderScreenBodyState extends State<_BulkOrderScreenBody> {
     final name = _lineName.text.trim();
     final qty = int.tryParse(_lineQty.text.trim()) ?? 0;
     if (name.isEmpty || qty < 1) {
-      context.read<BulkOrderDraftCubit>().setError(
-        'Enter item name and quantity.',
-      );
+      context
+          .read(bulkOrderDraftCubitPod.notifier)
+          .setError(
+            'Enter item name and quantity.',
+          );
       return;
     }
-    context.read<BulkOrderDraftCubit>().upsertExpectedLine(
-      index: -1,
-      name: name,
-      expectedQty: qty,
-    );
+    context
+        .read(bulkOrderDraftCubitPod.notifier)
+        .upsertExpectedLine(
+          index: -1,
+          name: name,
+          expectedQty: qty,
+        );
     _lineName.clear();
     _lineQty.text = '1';
-    context.read<BulkOrderDraftCubit>().setError(null);
+    context.read(bulkOrderDraftCubitPod.notifier).setError(null);
     if (!mounted) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
@@ -73,24 +75,26 @@ class _BulkOrderScreenBodyState extends State<_BulkOrderScreenBody> {
 
   Future<void> _save(BuildContext context) async {
     FocusScope.of(context).unfocus();
-    await context.read<ShopCubit>().saveNewBulkOrder(
-      context.read<BulkOrderDraftCubit>(),
-    );
+    await context
+        .read(shopCubitPod.notifier)
+        .saveNewBulkOrder(
+          context.read(bulkOrderDraftCubitPod.notifier),
+        );
     if (!context.mounted) return;
-    final err = context.read<BulkOrderDraftCubit>().state.error;
+    final err = context.read(bulkOrderDraftCubitPod).error;
     if (err != null) return;
-    final active = context.watch<ShopCubit>().state.activeBulkShipments;
+    final active = context.watch(shopCubitPod).activeBulkShipments;
     final newest = active.isNotEmpty ? active.first : null;
     Navigator.pop(context);
     if (newest != null) {
-      await context.read<ShopCubit>().openBulkShipment(newest.id);
+      await context.read(shopCubitPod.notifier).openBulkShipment(newest.id);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final draft = context.watch<BulkOrderDraftCubit>().state;
-    final theme = Theme.of(context);
+    final draft = context.watch(bulkOrderDraftCubitPod);
+    final theme = ShopTheme.of(context);
     final scheme = theme.colorScheme;
 
     return BulkFlowScaffold(
@@ -110,20 +114,22 @@ class _BulkOrderScreenBodyState extends State<_BulkOrderScreenBody> {
           child: BulkOutlineGroup(
             child: Column(
               children: [
-                MetroTextField(
+                ShopTextField(
                   label: const Text('Seller / source'),
-                  prefix: const Icon(Icons.store_outlined, size: 18),
+                  prefix: const Icon(ShopIcons.store_outlined, size: 18),
                   textCapitalization: TextCapitalization.words,
                   textInputAction: TextInputAction.next,
-                  onChanged: (v) =>
-                      context.read<BulkOrderDraftCubit>().setSeller(v),
+                  onChanged: (v) => context
+                      .read(bulkOrderDraftCubitPod.notifier)
+                      .setSeller(v),
                 ),
                 const SizedBox(height: AppSpacing.md),
-                MetroTextField(
+                ShopTextField(
                   label: const Text('Agreed bulk price'),
-                  prefix: const Icon(Icons.payments_outlined, size: 18),
-                  supportingText:
-                      const Text('What you will pay for the whole lot'),
+                  prefix: const Icon(ShopIcons.payments_outlined, size: 18),
+                  supportingText: const Text(
+                    'What you will pay for the whole lot',
+                  ),
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
@@ -131,21 +137,24 @@ class _BulkOrderScreenBodyState extends State<_BulkOrderScreenBody> {
                     FilteringTextInputFormatter.allow(RegExp(r'[\d.]')),
                   ],
                   textInputAction: TextInputAction.next,
-                  onChanged: (v) =>
-                      context.read<BulkOrderDraftCubit>().setAgreedPrice(v),
+                  onChanged: (v) => context
+                      .read(bulkOrderDraftCubitPod.notifier)
+                      .setAgreedPrice(v),
                 ),
                 const SizedBox(height: AppSpacing.md),
-                MetroTextField(
+                ShopTextField(
                   label: const Text('Promised quality'),
-                  prefix: const Icon(Icons.grade_outlined, size: 18),
-                  supportingText:
-                      const Text('Grade, condition, brand mix, etc.'),
+                  prefix: const Icon(ShopIcons.grade_outlined, size: 18),
+                  supportingText: const Text(
+                    'Grade, condition, brand mix, etc.',
+                  ),
                   minLines: 2,
                   maxLines: 4,
                   textCapitalization: TextCapitalization.sentences,
                   textInputAction: TextInputAction.done,
-                  onChanged: (v) =>
-                      context.read<BulkOrderDraftCubit>().setQuality(v),
+                  onChanged: (v) => context
+                      .read(bulkOrderDraftCubitPod.notifier)
+                      .setQuality(v),
                 ),
               ],
             ),
@@ -177,15 +186,16 @@ class _BulkOrderScreenBodyState extends State<_BulkOrderScreenBody> {
                     return Dismissible(
                       key: ValueKey('expected-$i-${line.name}'),
                       direction: DismissDirection.endToStart,
-                      onDismissed: (_) =>
-                          context.read<BulkOrderDraftCubit>().removeLine(i),
+                      onDismissed: (_) => context
+                          .read(bulkOrderDraftCubitPod.notifier)
+                          .removeLine(i),
                       background: Container(
                         alignment: Alignment.centerRight,
                         margin: const EdgeInsets.only(bottom: AppSpacing.sm),
                         padding: const EdgeInsets.only(right: AppSpacing.lg),
                         color: scheme.errorContainer,
                         child: Icon(
-                          Icons.delete_outline,
+                          ShopIcons.delete_outline,
                           color: scheme.onErrorContainer,
                         ),
                       ),
@@ -196,13 +206,13 @@ class _BulkOrderScreenBodyState extends State<_BulkOrderScreenBody> {
                       ),
                     );
                   }),
-                const Divider(height: AppSpacing.xl),
+                const ShopDivider(height: AppSpacing.xl),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
                       flex: 2,
-                      child: MetroTextField(
+                      child: ShopTextField(
                         controller: _lineName,
                         focusNode: _typeNameFocus,
                         label: const Text('Type name'),
@@ -213,7 +223,7 @@ class _BulkOrderScreenBodyState extends State<_BulkOrderScreenBody> {
                     ),
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
-                      child: MetroTextField(
+                      child: ShopTextField(
                         controller: _lineQty,
                         focusNode: _typeQtyFocus,
                         label: const Text('Qty'),
@@ -228,10 +238,16 @@ class _BulkOrderScreenBodyState extends State<_BulkOrderScreenBody> {
                   ],
                 ),
                 const SizedBox(height: AppSpacing.md),
-                OutlinedButton.icon(
+                ShopButton(
                   onPressed: () => _addLine(context),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Add expected type'),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(ShopIcons.add),
+                      SizedBox(width: AppSpacing.xs),
+                      Text('Add expected type'),
+                    ],
+                  ),
                 ),
               ],
             ),

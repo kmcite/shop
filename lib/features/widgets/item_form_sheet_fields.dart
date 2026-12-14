@@ -1,7 +1,7 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_pod/flutter_pod.dart';
+import 'package:shop/business/shop_pods.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/material.dart';
-import 'package:shop/business/item_form_cubit.dart';
+import 'package:shop/ui/shop_ui.dart';
 
 import '../../repositories/item_photo_store.dart';
 import '../../ui/item_photo.dart';
@@ -16,13 +16,13 @@ class ItemFormSheetFields extends StatelessWidget {
   Future<void> _pickPhoto(BuildContext context) async {
     final path = await ItemPhotoStore.pickAndStore(context);
     if (path != null && context.mounted) {
-      context.read<ItemFormCubit>().setPhoto(path);
+      context.read(itemFormCubitPod.notifier).setPhoto(path);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final form = context.watch<ItemFormCubit>().state;
+    final form = context.watch(itemFormCubitPod);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -43,21 +43,31 @@ class ItemFormSheetFields extends StatelessWidget {
                 spacing: AppSpacing.sm,
                 runSpacing: AppSpacing.sm,
                 children: [
-                  OutlinedButton.icon(
+                  ShopButton(
                     onPressed: () => _pickPhoto(context),
-                    icon: Icon(
-                      form.imagePath == null
-                          ? Icons.photo_camera_outlined
-                          : Icons.photo_camera,
-                    ),
-                    label: Text(
-                      form.imagePath == null ? 'Take photo' : 'Retake',
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          form.imagePath == null
+                              ? ShopIcons.photo_camera_outlined
+                              : ShopIcons.photo_camera,
+                        ),
+                        const SizedBox(width: AppSpacing.xs),
+                        Text(
+                          form.imagePath == null ? 'Take photo' : 'Retake',
+                        ),
+                      ],
                     ),
                   ),
                   if (form.imagePath != null)
-                    TextButton(
-                      onPressed: () =>
-                          context.read<ItemFormCubit>().setPhoto(null),
+                    ShopButton(
+                      onPressed: () => context
+                          .read(itemFormCubitPod.notifier)
+                          .setPhoto(null),
+                      style: const ShopButtonStyle(
+                        minimumSize: Size(0, 36),
+                      ),
                       child: const Text('Remove'),
                     ),
                 ],
@@ -66,28 +76,26 @@ class ItemFormSheetFields extends StatelessWidget {
           ],
         ),
         const SizedBox(height: AppSpacing.lg),
-        TextFormField(
+        ShopTextField(
           initialValue: form.name,
-          onChanged: (value) => context.read<ItemFormCubit>().setName(value),
-          decoration: InputDecoration(
-            labelText: 'Item name',
-            prefixIcon: const Icon(Icons.label_outline),
-            errorText: form.nameError,
-          ),
+          onChanged: (value) =>
+              context.read(itemFormCubitPod.notifier).setName(value),
+          label: const Text('Item name'),
+          prefix: const Icon(ShopIcons.label_outline),
+          errorText: form.nameError,
           textCapitalization: TextCapitalization.words,
           textInputAction: TextInputAction.next,
           autofocus: !isEdit,
         ),
         const SizedBox(height: AppSpacing.lg),
-        TextFormField(
+        ShopTextField(
           initialValue: form.price,
-          onChanged: (value) => context.read<ItemFormCubit>().setPrice(value),
-          decoration: InputDecoration(
-            labelText: 'Sell price',
-            helperText: 'What you expect to charge per unit',
-            prefixIcon: const Icon(Icons.sell_outlined),
-            errorText: form.priceError,
-          ),
+          onChanged: (value) =>
+              context.read(itemFormCubitPod.notifier).setPrice(value),
+          label: const Text('Sell price'),
+          supportingText: const Text('What you expect to charge per unit'),
+          prefix: const Icon(ShopIcons.sell_outlined),
+          errorText: form.priceError,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           inputFormatters: [
             FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
@@ -95,16 +103,14 @@ class ItemFormSheetFields extends StatelessWidget {
           textInputAction: TextInputAction.next,
         ),
         const SizedBox(height: AppSpacing.lg),
-        TextFormField(
+        ShopTextField(
           initialValue: form.costPrice,
           onChanged: (value) =>
-              context.read<ItemFormCubit>().setCostPrice(value),
-          decoration: InputDecoration(
-            labelText: 'Cost per unit',
-            helperText: 'What you paid per unit in the bulk',
-            prefixIcon: const Icon(Icons.shopping_bag_outlined),
-            errorText: form.costPriceError,
-          ),
+              context.read(itemFormCubitPod.notifier).setCostPrice(value),
+          label: const Text('Cost per unit'),
+          supportingText: const Text('What you paid per unit in the bulk'),
+          prefix: const Icon(ShopIcons.shopping_bag_outlined),
+          errorText: form.costPriceError,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           inputFormatters: [
             FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
@@ -112,18 +118,18 @@ class ItemFormSheetFields extends StatelessWidget {
           textInputAction: TextInputAction.next,
         ),
         const SizedBox(height: AppSpacing.lg),
-        TextFormField(
+        ShopTextField(
           initialValue: form.quantity,
           onChanged: (value) =>
-              context.read<ItemFormCubit>().setQuantity(value),
-          decoration: InputDecoration(
-            labelText: isEdit ? 'Stock on hand' : 'Units received',
-            helperText: isEdit
+              context.read(itemFormCubitPod.notifier).setQuantity(value),
+          label: Text(isEdit ? 'Stock on hand' : 'Units received'),
+          supportingText: Text(
+            isEdit
                 ? 'Total units currently on hand'
                 : 'How many units this type added',
-            prefixIcon: const Icon(Icons.inventory_2_outlined),
-            errorText: form.quantityError,
           ),
+          prefix: const Icon(ShopIcons.inventory_2_outlined),
+          errorText: form.quantityError,
           keyboardType: TextInputType.number,
           inputFormatters: [
             FilteringTextInputFormatter.digitsOnly,
@@ -143,7 +149,7 @@ class _PhotoFallback extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = ShopTheme.of(context);
     final scheme = theme.colorScheme;
     final initial = name.trim().isNotEmpty ? name.trim()[0].toUpperCase() : '?';
 

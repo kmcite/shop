@@ -1,10 +1,11 @@
 import 'package:flutter/services.dart';
-import 'package:flutter/material.dart';
+import 'package:shop/ui/shop_ui.dart';
+
 import '../../models/shop_item_model.dart';
 import '../../ui/format.dart';
 import '../../ui/item_photo.dart';
 import '../../ui/spacing.dart';
-import '../design/metro.dart';
+import '../widgets/app_back_button.dart';
 
 class SellSheetResult {
   const SellSheetResult(this.count, this.unitPrice);
@@ -19,7 +20,10 @@ Future<SellSheetResult?> openSellSheet(
   ShopItem item,
 ) {
   return Navigator.of(context).push<SellSheetResult>(
-    metroRoute(context: context, builder: (_) => SellItemScreen(item: item)),
+    ShopPageRoute(
+      context: context,
+      builder: (_) => SellItemScreen(item: item),
+    ),
   );
 }
 
@@ -68,15 +72,42 @@ class _SellItemScreenState extends State<SellItemScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = ShopTheme.of(context);
     final item = widget.item;
     final unitPrice = _unitPrice;
     final total = unitPrice * _count;
     final canSell = _count > 0 && item.inStock && unitPrice >= 0;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('sell')),
-      body: ListView(
+    return ShopPage(
+      title: const Padding(
+        padding: EdgeInsets.symmetric(horizontal: ShopSpacing.lg),
+        child: Text('sell'),
+      ),
+      padding: EdgeInsets.zero,
+      scrollable: false,
+      leading: const AppBackButton(),
+      bottomBar: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.xl,
+          AppSpacing.sm,
+          AppSpacing.xl,
+          AppSpacing.lg,
+        ),
+        child: SizedBox(
+          width: double.infinity,
+          child: ShopButton.accent(
+            onPressed: canSell
+                ? () => Navigator.pop(
+                    context,
+                    SellSheetResult(_count, unitPrice),
+                  )
+                : null,
+            style: const ShopButtonStyle(minimumSize: Size(0, 44)),
+            child: Text(canSell ? 'Add to sale' : 'Nothing to sell'),
+          ),
+        ),
+      ),
+      child: ListView(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.xl,
           AppSpacing.lg,
@@ -94,7 +125,7 @@ class _SellItemScreenState extends State<SellItemScreen> {
                     text: item.name,
                     children: [
                       TextSpan(
-                        text: '  ·  list ${formatMoney(item.price)}',
+                        text: '  ·  list ${Format.money(item.price)}',
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -109,10 +140,10 @@ class _SellItemScreenState extends State<SellItemScreen> {
           const SizedBox(height: AppSpacing.lg),
           Row(
             children: [
-              IconButton(
-                tooltip: 'Decrease',
+              ShopIconButton(
+                semanticLabel: 'Decrease',
                 onPressed: _count > 1 ? () => _bump(-1) : null,
-                icon: const Icon(Icons.remove),
+                icon: const Icon(ShopIcons.remove),
               ),
               Expanded(
                 child: Column(
@@ -130,18 +161,18 @@ class _SellItemScreenState extends State<SellItemScreen> {
                   ],
                 ),
               ),
-              IconButton(
-                tooltip: 'Increase',
+              ShopIconButton(
+                semanticLabel: 'Increase',
                 onPressed: _count < item.quantity ? () => _bump(1) : null,
-                icon: const Icon(Icons.add),
+                icon: const Icon(ShopIcons.add),
               ),
             ],
           ),
           const SizedBox(height: AppSpacing.lg),
-          MetroTextField(
+          ShopTextField(
             controller: _priceCtrl,
             label: const Text('Price per unit'),
-            prefix: const Icon(Icons.sell_outlined, size: 18),
+            prefix: const Icon(ShopIcons.sell_outlined, size: 18),
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [
               FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
@@ -153,17 +184,17 @@ class _SellItemScreenState extends State<SellItemScreen> {
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.sm,
             children: [
-              _PriceChip(label: 'List', onTap: () => _setPrice(item.price)),
-              _PriceChip(
+              _PriceBadge(label: 'List', onTap: () => _setPrice(item.price)),
+              _PriceBadge(
                 label: '−10%',
                 onTap: () => _setPrice(item.price * 0.9),
               ),
-              _PriceChip(
+              _PriceBadge(
                 label: '−20%',
                 onTap: () => _setPrice(item.price * 0.8),
               ),
               if (item.hasCost)
-                _PriceChip(
+                _PriceBadge(
                   label: 'At cost',
                   onTap: () => _setPrice(item.costPrice),
                 ),
@@ -172,14 +203,15 @@ class _SellItemScreenState extends State<SellItemScreen> {
           const SizedBox(height: AppSpacing.sm),
           _MarginHint(item: item, unitPrice: unitPrice),
           const SizedBox(height: AppSpacing.lg),
-          MetroPanel(
+          Container(
+            color: ShopTheme.of(context).colors.surfaceVariant,
             margin: EdgeInsets.zero,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text('Total', style: theme.textTheme.titleMedium),
                 Text(
-                  formatMoney(total),
+                  Format.money(total),
                   style: theme.textTheme.titleLarge?.copyWith(
                     color: theme.colorScheme.primary,
                     fontWeight: FontWeight.bold,
@@ -189,29 +221,6 @@ class _SellItemScreenState extends State<SellItemScreen> {
             ),
           ),
         ],
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.xl,
-            AppSpacing.sm,
-            AppSpacing.xl,
-            AppSpacing.lg,
-          ),
-          child: SizedBox(
-            width: double.infinity,
-            child: MetroButton.accent(
-              onPressed: canSell
-                  ? () => Navigator.pop(
-                        context,
-                        SellSheetResult(_count, unitPrice),
-                      )
-                  : null,
-              style: const MetroButtonStyle(minimumSize: Size(0, 44)),
-              child: Text(canSell ? 'Add to sale' : 'Nothing to sell'),
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -225,14 +234,14 @@ class _MarginHint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = ShopTheme.of(context);
     final scheme = theme.colorScheme;
 
     if (!item.hasCost) {
       final vsList = item.price - unitPrice;
       if (vsList.abs() < 0.005) return const SizedBox.shrink();
       return Text(
-        'Discount ${formatMoney(vsList)} below list',
+        'Discount ${Format.money(vsList)} below list',
         style: theme.textTheme.bodySmall?.copyWith(
           color: scheme.onSurfaceVariant,
         ),
@@ -246,23 +255,23 @@ class _MarginHint extends StatelessWidget {
     final color = belowCost
         ? scheme.error
         : atCost
-            ? scheme.onSurfaceVariant
-            : scheme.tertiary;
+        ? scheme.onSurfaceVariant
+        : scheme.tertiary;
 
     final text = belowCost
-        ? 'Below cost by ${formatMoney(-profit)}/unit'
+        ? 'Below cost by ${Format.money(-profit)}/unit'
         : atCost
-            ? 'Selling at cost — no profit'
-            : 'Earns ${formatMoney(profit)}/unit';
+        ? 'Selling at cost — no profit'
+        : 'Earns ${Format.money(profit)}/unit';
 
     return Row(
       children: [
         Icon(
           belowCost
-              ? Icons.warning_amber_rounded
+              ? ShopIcons.warning_amber_rounded
               : atCost
-                  ? Icons.remove_circle_outline
-                  : Icons.trending_up,
+              ? ShopIcons.remove_circle_outline
+              : ShopIcons.trending_up,
           size: 16,
           color: color,
         ),
@@ -281,17 +290,17 @@ class _MarginHint extends StatelessWidget {
   }
 }
 
-class _PriceChip extends StatelessWidget {
-  const _PriceChip({required this.label, required this.onTap});
+class _PriceBadge extends StatelessWidget {
+  const _PriceBadge({required this.label, required this.onTap});
 
   final String label;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return MetroButton(
+    return ShopButton(
       onPressed: onTap,
-      style: const MetroButtonStyle(minimumSize: Size(64, 32)),
+      style: const ShopButtonStyle(minimumSize: Size(64, 32)),
       child: Text(label),
     );
   }

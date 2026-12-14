@@ -1,11 +1,14 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter/material.dart';
-import 'package:shop/business/shop_cubit.dart';
+import 'package:flutter_pod/flutter_pod.dart';
+import 'package:shop/business/shop_pods.dart';
+import 'package:shop/ui/shop_ui.dart';
 
-import '../design/metro.dart';
+import '../widgets/app_back_button.dart';
 
 Route<void> createSettingsRoute(BuildContext context) {
-  return metroRoute(context: context, builder: (_) => const SettingsScreen());
+  return ShopPageRoute(
+    context: context,
+    builder: (_) => const SettingsScreen(),
+  );
 }
 
 class SettingsScreen extends StatelessWidget {
@@ -16,37 +19,75 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = ShopTheme.of(context);
+    final shopTheme = ShopTheme.of(context);
     final scheme = theme.colorScheme;
-    final shopState = context.watch<ShopCubit>().state;
+    final shopState = context.watch(shopCubitPod);
     final isDark = theme.brightness == Brightness.dark;
 
     final modeLabel = switch (shopState.themeMode) {
-      ThemeMode.system => 'system',
-      ThemeMode.light => 'light',
-      ThemeMode.dark => 'dark',
+      ShopThemeMode.system => 'system',
+      ShopThemeMode.light => 'light',
+      ShopThemeMode.dark => 'dark',
     };
 
     final body = ListView(
       children: [
-        const MetroHeader.section('appearance'),
-        MetroToggleTile(
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            ShopSpacing.lg,
+            ShopSpacing.md,
+            ShopSpacing.lg,
+            ShopSpacing.xs,
+          ),
+          child: Text(
+            'appearance',
+            style: theme.textTheme.headlineSmall?.copyWith(
+              color: shopTheme.colors.mutedForeground,
+              fontWeight: FontWeight.w300,
+            ),
+          ),
+        ),
+        ShopListTile(
           leading: Icon(
-            isDark ? Icons.dark_mode : Icons.light_mode_outlined,
-            color: MetroColors.cyan,
+            isDark ? ShopIcons.dark_mode : ShopIcons.light_mode_outlined,
+            color: ShopColors.cyan,
             size: 22,
           ),
-          title: 'dark mode',
-          subtitle: modeLabel,
-          value: isDark,
-          onChanged: (value) => context.read<ShopCubit>().setThemeMode(
-                value ? ThemeMode.dark : ThemeMode.light,
+          title: const Text('dark mode'),
+          subtitle: Text(modeLabel),
+          trailing: ShopToggleSwitch(
+            value: isDark,
+            onChanged: (value) => context
+                .read(shopCubitPod.notifier)
+                .setThemeMode(
+                  value ? ShopThemeMode.dark : ShopThemeMode.light,
+                ),
+          ),
+          onPressed: () => context
+              .read(shopCubitPod.notifier)
+              .setThemeMode(
+                isDark ? ShopThemeMode.light : ShopThemeMode.dark,
               ),
         ),
-        const MetroHeader.section('data'),
-        ListTile(
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            ShopSpacing.lg,
+            ShopSpacing.md,
+            ShopSpacing.lg,
+            ShopSpacing.xs,
+          ),
+          child: Text(
+            'data',
+            style: theme.textTheme.headlineSmall?.copyWith(
+              color: shopTheme.colors.mutedForeground,
+              fontWeight: FontWeight.w300,
+            ),
+          ),
+        ),
+        ShopListTile(
           leading: Icon(
-            Icons.receipt_long_outlined,
+            ShopIcons.receipt_long_outlined,
             color: scheme.error,
             size: 22,
           ),
@@ -55,17 +96,16 @@ class SettingsScreen extends StatelessWidget {
             shopState.sales.isEmpty
                 ? 'no sales recorded'
                 : '${shopState.sales.length} sale'
-                    '${shopState.sales.length == 1 ? '' : 's'} on device',
+                      '${shopState.sales.length == 1 ? '' : 's'} on device',
           ),
-          enabled: shopState.sales.isNotEmpty,
-          onTap: shopState.sales.isEmpty
+          onPressed: shopState.sales.isEmpty
               ? null
-              : () => context.read<ShopCubit>().clearAllSalesFlow(),
+              : () => context.read(shopCubitPod.notifier).clearAllSalesFlow(),
         ),
-        const Divider(height: 1),
-        ListTile(
+        const ShopDivider(height: 1),
+        ShopListTile(
           leading: Icon(
-            Icons.inventory_2_outlined,
+            ShopIcons.inventory_2_outlined,
             color: scheme.error,
             size: 22,
           ),
@@ -74,17 +114,17 @@ class SettingsScreen extends StatelessWidget {
             shopState.items.isEmpty
                 ? 'no products in stock'
                 : '${shopState.items.length} product'
-                    '${shopState.items.length == 1 ? '' : 's'} in stock',
+                      '${shopState.items.length == 1 ? '' : 's'} in stock',
           ),
-          enabled: shopState.items.isNotEmpty,
-          onTap: shopState.items.isEmpty
+          onPressed: shopState.items.isEmpty
               ? null
-              : () => context.read<ShopCubit>().clearAllInventoryFlow(),
+              : () =>
+                    context.read(shopCubitPod.notifier).clearAllInventoryFlow(),
         ),
-        const Divider(height: 1),
-        ListTile(
+        const ShopDivider(height: 1),
+        ShopListTile(
           leading: Icon(
-            Icons.local_shipping_outlined,
+            ShopIcons.local_shipping_outlined,
             color: scheme.error,
             size: 22,
           ),
@@ -93,21 +133,26 @@ class SettingsScreen extends StatelessWidget {
             shopState.bulkShipments.isEmpty
                 ? 'no bulk records'
                 : '${shopState.bulkShipments.length} bulk'
-                    '${shopState.bulkShipments.length == 1 ? '' : 's'} on device',
+                      '${shopState.bulkShipments.length == 1 ? '' : 's'} on device',
           ),
-          enabled: shopState.bulkShipments.isNotEmpty,
-          onTap: shopState.bulkShipments.isEmpty
+          onPressed: shopState.bulkShipments.isEmpty
               ? null
-              : () => context.read<ShopCubit>().clearAllBulksFlow(),
+              : () => context.read(shopCubitPod.notifier).clearAllBulksFlow(),
         ),
       ],
     );
 
     if (embedded) return body;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('settings')),
-      body: body,
+    return ShopPage(
+      title: const Padding(
+        padding: EdgeInsets.symmetric(horizontal: ShopSpacing.lg),
+        child: Text('settings'),
+      ),
+      padding: EdgeInsets.zero,
+      scrollable: false,
+      leading: const AppBackButton(),
+      child: body,
     );
   }
 }

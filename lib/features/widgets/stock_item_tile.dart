@@ -1,12 +1,12 @@
 /// Portrait-friendly inventory row: photo, pricing, stock, actions.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:shop/ui/shop_ui.dart';
+
 import '../../models/shop_item_model.dart';
 import '../../ui/format.dart';
 import '../../ui/item_photo.dart';
 import '../../ui/spacing.dart';
-import '../design/metro.dart';
 
 class StockItemTile extends StatelessWidget {
   const StockItemTile({
@@ -26,15 +26,13 @@ class StockItemTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = ShopTheme.of(context);
     final scheme = theme.colorScheme;
     final tone = _stockTone(scheme, item.quantity);
 
-    return Material(
+    return ShopSurface(
       color: scheme.surface,
-      shape: RoundedRectangleBorder(
-        side: BorderSide(color: scheme.outlineVariant),
-      ),
+      border: Border.all(color: scheme.outlineVariant),
       clipBehavior: Clip.antiAlias,
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.md),
@@ -61,7 +59,7 @@ class StockItemTile extends StatelessWidget {
                       ),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
-                        'Sell ${formatMoney(item.price)}',
+                        'Sell ${Format.money(item.price)}',
                         style: theme.textTheme.titleSmall?.copyWith(
                           color: scheme.primary,
                           fontWeight: FontWeight.w800,
@@ -70,9 +68,9 @@ class StockItemTile extends StatelessWidget {
                       if (item.hasCost) ...[
                         const SizedBox(height: AppSpacing.xs),
                         Text(
-                          'Cost ${formatMoney(item.costPrice)} · '
+                          'Cost ${Format.money(item.costPrice)} · '
                           '${item.marginPerUnit >= 0 ? '+' : ''}'
-                          '${formatMoney(item.marginPerUnit)}/u',
+                          '${Format.money(item.marginPerUnit)}/u',
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodySmall?.copyWith(
@@ -107,10 +105,19 @@ class StockItemTile extends StatelessWidget {
                     ),
                   ),
                 ),
-                MetroTag(
-                  label: '${item.quantity}',
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: ShopSpacing.xs,
+                    vertical: ShopSpacing.xxs,
+                  ),
                   color: tone.background,
-                  foregroundColor: tone.foreground,
+                  child: Text(
+                    '${item.quantity}',
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: tone.foreground,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -120,36 +127,47 @@ class StockItemTile extends StatelessWidget {
               runSpacing: AppSpacing.sm,
               alignment: WrapAlignment.end,
               children: [
-                FilledButton.tonalIcon(
+                ShopButton.accent(
                   onPressed: onRestock,
-                  icon: const Icon(Icons.add_box_outlined, size: 18),
-                  label: const Text('buy'),
-                  style: FilledButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
+                  style: const ShopButtonStyle(
+                    minimumSize: Size(0, 36),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(ShopIcons.add_box_outlined),
+                      SizedBox(width: AppSpacing.xs),
+                      Text('buy'),
+                    ],
                   ),
                 ),
-                OutlinedButton.icon(
+                ShopButton(
                   onPressed: onEdit,
-                  icon: const Icon(Icons.edit_outlined, size: 18),
-                  label: const Text('edit'),
-                  style: OutlinedButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
+                  style: const ShopButtonStyle(
+                    minimumSize: Size(0, 36),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(ShopIcons.edit_outlined),
+                      SizedBox(width: AppSpacing.xs),
+                      Text('edit'),
+                    ],
                   ),
                 ),
-                MetroIconButton(
+                ShopIconButton(
                   semanticLabel: 'Remove',
                   onPressed: onDelete,
                   icon: Icon(
-                    Icons.delete_outline,
+                    ShopIcons.delete_outline,
+
                     size: 20,
                     color: scheme.error,
                   ),
-                  style: MetroButtonStyle(
+                  style: ShopButtonStyle(
                     minimumSize: const Size.square(40),
                     padding: EdgeInsets.zero,
-                    borderColor: WidgetStatePropertyAll(
-                      scheme.error.withValues(alpha: 0.55),
-                    ),
+                    borderColor: scheme.error.withValues(alpha: 0.55),
                   ),
                 ),
               ],
@@ -163,7 +181,7 @@ class StockItemTile extends StatelessWidget {
   _StockTone _stockTone(ColorScheme scheme, int quantity) {
     if (quantity <= 0) {
       return _StockTone(
-        icon: Icons.remove_shopping_cart_outlined,
+        icon: ShopIcons.remove_shopping_cart_outlined,
         label: 'Out of stock',
         background: scheme.errorContainer,
         foreground: scheme.onErrorContainer,
@@ -171,14 +189,14 @@ class StockItemTile extends StatelessWidget {
     }
     if (quantity <= 3) {
       return _StockTone(
-        icon: Icons.warning_amber_rounded,
+        icon: ShopIcons.warning_amber_rounded,
         label: 'Low stock',
         background: scheme.tertiaryContainer,
         foreground: scheme.onTertiaryContainer,
       );
     }
     return _StockTone(
-      icon: Icons.inventory_2_outlined,
+      icon: ShopIcons.inventory_2_outlined,
       label: 'In stock',
       background: scheme.primaryContainer,
       foreground: scheme.onPrimaryContainer,

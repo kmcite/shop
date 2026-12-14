@@ -1,11 +1,11 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter/material.dart';
-import 'package:shop/business/shop_cubit.dart';
+import 'package:flutter_pod/flutter_pod.dart';
+import 'package:shop/business/shop_pods.dart';
+import 'package:shop/ui/shop_ui.dart';
 
 import '../../models/bulk_shipment_model.dart';
 import '../../ui/format.dart';
 import '../../ui/spacing.dart';
-import '../design/metro.dart';
+import '../widgets/app_back_button.dart';
 import '../widgets/bulk/bulk_ui.dart';
 
 /// Stock-in step: summary (read-only). Finalize only from hub when priced.
@@ -26,7 +26,7 @@ class BulkStepStockScreen extends StatelessWidget {
     String shipmentId, {
     bool readOnly = true,
   }) {
-    return metroRoute(
+    return ShopPageRoute(
       context: context,
       builder: (_) => BulkStepStockScreen(
         shipmentId: shipmentId,
@@ -36,7 +36,7 @@ class BulkStepStockScreen extends StatelessWidget {
   }
 
   BulkShipment? _bulk(BuildContext context) {
-    for (final b in context.watch<ShopCubit>().state.bulkShipments) {
+    for (final b in context.watch(shopCubitPod).bulkShipments) {
       if (b.id == shipmentId) return b;
     }
     return null;
@@ -46,9 +46,11 @@ class BulkStepStockScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final bulk = _bulk(context);
     if (bulk == null) {
-      return Scaffold(
-        appBar: AppBar(),
-        body: const Center(child: Text('Bulk not found')),
+      return ShopPage(
+        padding: EdgeInsets.zero,
+        scrollable: false,
+        leading: const AppBackButton(),
+        child: const Center(child: Text('Bulk not found')),
       );
     }
 
@@ -73,12 +75,12 @@ class BulkStepStockScreen extends StatelessWidget {
               ),
               _ReadOnlyRow(
                 label: 'Total paid',
-                value: formatMoney(bulk.totalPaid),
+                value: Format.money(bulk.totalPaid),
               ),
               if (completed)
                 _ReadOnlyRow(
                   label: 'Stocked in',
-                  value: formatBulkDate(bulk.completedAt),
+                  value: Format.bulkDate(bulk.completedAt),
                 ),
             ],
           ),
@@ -94,7 +96,7 @@ class BulkStepStockScreen extends StatelessWidget {
                     BulkListTileRow(
                       title: line.name,
                       subtitle:
-                          '×${line.actualQty ?? 0} · list ${formatMoney(line.listPrice ?? 0)}',
+                          '×${line.actualQty ?? 0} · list ${Format.money(line.listPrice ?? 0)}',
                     ),
                 ],
               ),
@@ -114,7 +116,7 @@ class _ReadOnlyRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = ShopTheme.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
       child: Row(

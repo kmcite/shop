@@ -1,17 +1,17 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter/material.dart';
-import 'package:shop/business/shop_cubit.dart';
+import 'package:flutter_pod/flutter_pod.dart';
+import 'package:shop/business/shop_pods.dart';
+import 'package:shop/ui/shop_ui.dart';
 
 import '../../models/customer_model.dart';
 import '../../ui/spacing.dart';
-import '../design/metro.dart';
+import '../widgets/app_back_button.dart';
 
 Future<ShopCustomer?> openCustomerEditor(
   BuildContext context, {
   ShopCustomer? existing,
 }) {
   return Navigator.of(context).push<ShopCustomer>(
-    metroRoute(
+    ShopPageRoute(
       context: context,
       builder: (_) => CustomerEditorScreen(existing: existing),
     ),
@@ -51,7 +51,9 @@ class _CustomerEditorScreenState extends State<CustomerEditorScreen> {
   Future<void> _save() async {
     if (_saving) return;
     setState(() => _saving = true);
-    final saved = await context.read<ShopCubit>().upsertCustomer(
+    final saved = await context
+        .read(shopCubitPod.notifier)
+        .upsertCustomer(
           id: widget.existing?.id ?? '',
           name: _name.text,
           note: _note.text,
@@ -64,49 +66,51 @@ class _CustomerEditorScreenState extends State<CustomerEditorScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_isEdit ? 'edit customer' : 'new customer'),
+    return ShopPage(
+      title: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: ShopSpacing.lg),
+        child: Text(_isEdit ? 'edit customer' : 'new customer'),
       ),
-      body: ListView(
+      padding: EdgeInsets.zero,
+      scrollable: false,
+      leading: const AppBackButton(),
+      bottomBar: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.xl,
+          AppSpacing.sm,
+          AppSpacing.xl,
+          AppSpacing.lg,
+        ),
+        child: SizedBox(
+          width: double.infinity,
+          child: ShopButton.accent(
+            onPressed: _saving ? null : _save,
+            style: const ShopButtonStyle(minimumSize: Size(0, 44)),
+            child: Text(_isEdit ? 'Save' : 'Add customer'),
+          ),
+        ),
+      ),
+      child: ListView(
         padding: AppSpacing.sheet,
         children: [
-          MetroTextField(
+          ShopTextField(
             controller: _name,
             label: const Text('Name'),
             placeholder: 'Who is buying on credit?',
-            prefix: const Icon(Icons.person_outline, size: 18),
+            prefix: const Icon(ShopIcons.person_outline, size: 18),
             textCapitalization: TextCapitalization.words,
             textInputAction: TextInputAction.next,
             autofocus: !_isEdit,
           ),
           const SizedBox(height: AppSpacing.lg),
-          MetroTextField(
+          ShopTextField(
             controller: _note,
             label: const Text('Note'),
             placeholder: 'Phone, shop, or reminder (optional)',
-            prefix: const Icon(Icons.notes_outlined, size: 18),
+            prefix: const Icon(ShopIcons.notes_outlined, size: 18),
             maxLines: 3,
           ),
         ],
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.xl,
-            AppSpacing.sm,
-            AppSpacing.xl,
-            AppSpacing.lg,
-          ),
-          child: SizedBox(
-            width: double.infinity,
-            child: MetroButton.accent(
-              onPressed: _saving ? null : _save,
-              style: const MetroButtonStyle(minimumSize: Size(0, 44)),
-              child: Text(_isEdit ? 'Save' : 'Add customer'),
-            ),
-          ),
-        ),
       ),
     );
   }

@@ -1,14 +1,13 @@
 /// Portrait list row optimized for one-thumb selling.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:shop/ui/shop_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../models/shop_item_model.dart';
 import '../../ui/format.dart';
 import '../../ui/item_photo.dart';
 import '../../ui/spacing.dart';
-import '../design/metro.dart';
 
 class SellItemTile extends StatelessWidget {
   const SellItemTile({
@@ -28,17 +27,16 @@ class SellItemTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = ShopTheme.of(context);
     final scheme = theme.colorScheme;
 
-    return Material(
-      color: _canSell ? scheme.surfaceContainerLow : scheme.surfaceContainerHigh,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.zero,
-        side: BorderSide(color: scheme.outlineVariant),
-      ),
+    return ShopSurface(
+      color: _canSell
+          ? scheme.surfaceContainerLow
+          : scheme.surfaceContainerHigh,
+      border: Border.all(color: scheme.outlineVariant),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
+      child: ShopTap(
         onTap: () {
           HapticFeedback.lightImpact();
           if (_canSell) {
@@ -68,7 +66,7 @@ class SellItemTile extends StatelessWidget {
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
-                      formatMoney(item.price),
+                      Format.money(item.price),
                       style: theme.textTheme.titleMedium?.copyWith(
                         color: scheme.primary,
                         fontWeight: FontWeight.w800,
@@ -85,8 +83,9 @@ class SellItemTile extends StatelessWidget {
                             : item.quantity <= 3
                             ? scheme.tertiary
                             : scheme.onSurfaceVariant,
-                        fontWeight:
-                            _canSell && item.quantity <= 3 ? FontWeight.w600 : null,
+                        fontWeight: _canSell && item.quantity <= 3
+                            ? FontWeight.w600
+                            : null,
                       ),
                     ),
                   ],
@@ -97,39 +96,38 @@ class SellItemTile extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  MetroTag(
-                    label: _canSell ? '×${item.quantity}' : '0',
-                    color: _canSell
-                        ? MetroColors.cyan
-                        : scheme.errorContainer,
-                    foregroundColor: _canSell
-                        ? Colors.white
-                        : scheme.onErrorContainer,
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: ShopSpacing.xs,
+                      vertical: ShopSpacing.xxs,
+                    ),
+                    color: _canSell ? ShopColors.cyan : scheme.errorContainer,
+                    child: Text(
+                      _canSell ? '×${item.quantity}' : '0',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: _canSell
+                            ? MacosColors.white
+                            : scheme.onErrorContainer,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   _canSell
-                      ? FilledButton(
+                      ? ShopButton.accent(
                           onPressed: () {
                             HapticFeedback.mediumImpact();
                             onSell();
                           },
-                          style: FilledButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                            minimumSize: const Size(72, 36),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.md,
-                            ),
+                          style: const ShopButtonStyle(
+                            minimumSize: Size(72, 36),
                           ),
                           child: const Text('Add'),
                         )
-                      : OutlinedButton(
+                      : ShopButton(
                           onPressed: onRestock,
-                          style: OutlinedButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                            minimumSize: const Size(72, 36),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.sm,
-                            ),
+                          style: const ShopButtonStyle(
+                            minimumSize: Size(72, 36),
                           ),
                           child: const Text('Stock'),
                         ),

@@ -29,23 +29,23 @@ enum BulkShipmentStatus {
   }
 
   String get label => switch (this) {
-        BulkShipmentStatus.ordered => 'On order',
-        BulkShipmentStatus.received => 'At home',
-        BulkShipmentStatus.counted => 'Counted',
-        BulkShipmentStatus.priced => 'Priced',
-        BulkShipmentStatus.completed => 'In inventory',
-      };
+    BulkShipmentStatus.ordered => 'On order',
+    BulkShipmentStatus.received => 'At home',
+    BulkShipmentStatus.counted => 'Counted',
+    BulkShipmentStatus.priced => 'Priced',
+    BulkShipmentStatus.completed => 'In inventory',
+  };
 
   int get stepIndex => index;
 
   /// Workflow step the user should work on (order is fixed once [ordered]).
   int get editableStepIndex => switch (this) {
-        BulkShipmentStatus.ordered => 1,
-        BulkShipmentStatus.received => 2,
-        BulkShipmentStatus.counted => 3,
-        BulkShipmentStatus.priced => 4,
-        BulkShipmentStatus.completed => 4,
-      };
+    BulkShipmentStatus.ordered => 1,
+    BulkShipmentStatus.received => 2,
+    BulkShipmentStatus.counted => 3,
+    BulkShipmentStatus.priced => 4,
+    BulkShipmentStatus.completed => 4,
+  };
 
   bool get isActive => this != BulkShipmentStatus.completed;
 }
@@ -103,31 +103,33 @@ class BulkShipment {
   }
 
   BulkShipmentStatus get nextAction => switch (status) {
-        BulkShipmentStatus.ordered => BulkShipmentStatus.received,
-        BulkShipmentStatus.received => BulkShipmentStatus.counted,
-        BulkShipmentStatus.counted => BulkShipmentStatus.priced,
-        BulkShipmentStatus.priced => BulkShipmentStatus.completed,
-        BulkShipmentStatus.completed => BulkShipmentStatus.completed,
-      };
+    BulkShipmentStatus.ordered => BulkShipmentStatus.received,
+    BulkShipmentStatus.received => BulkShipmentStatus.counted,
+    BulkShipmentStatus.counted => BulkShipmentStatus.priced,
+    BulkShipmentStatus.priced => BulkShipmentStatus.completed,
+    BulkShipmentStatus.completed => BulkShipmentStatus.completed,
+  };
 
   int get editableStepIndex => status.editableStepIndex;
 
   String get nextActionLabel => switch (status) {
-        BulkShipmentStatus.ordered => 'Mark received & pay',
-        BulkShipmentStatus.received => 'Open & count items',
-        BulkShipmentStatus.counted => 'Set listing prices',
-        BulkShipmentStatus.priced => 'Add to inventory',
-        BulkShipmentStatus.completed => 'Done',
-      };
+    BulkShipmentStatus.ordered => 'Mark received & pay',
+    BulkShipmentStatus.received => 'Open & count items',
+    BulkShipmentStatus.counted => 'Set listing prices',
+    BulkShipmentStatus.priced => 'Add to inventory',
+    BulkShipmentStatus.completed => 'Done',
+  };
 
   static BulkShipment fromRecord(SharedRecord record) {
     final data = record.data;
     final rawLines = data['lines'];
     final lines = rawLines is List
         ? rawLines
-            .whereType<Map>()
-            .map((e) => BulkShipmentLine.fromJson(Map<String, dynamic>.from(e)))
-            .toList()
+              .whereType<Map>()
+              .map(
+                (e) => BulkShipmentLine.fromJson(Map<String, dynamic>.from(e)),
+              )
+              .toList()
         : <BulkShipmentLine>[];
 
     return BulkShipment(
@@ -148,19 +150,19 @@ class BulkShipment {
   }
 
   Map<String, dynamic> toData() => {
-        'sellerLabel': sellerLabel.trim(),
-        'agreedPrice': agreedPrice,
-        'qualityNotes': qualityNotes.trim(),
-        'deliveryCharge': deliveryCharge,
-        'status': status.wire,
-        'lines': lines.map((l) => l.toJson()).toList(),
-        'createdAt': createdAt.toIso8601String(),
-        if (receivedAt != null) 'receivedAt': receivedAt!.toIso8601String(),
-        if (countedAt != null) 'countedAt': countedAt!.toIso8601String(),
-        if (pricedAt != null) 'pricedAt': pricedAt!.toIso8601String(),
-        if (completedAt != null) 'completedAt': completedAt!.toIso8601String(),
-        if (notes != null && notes!.trim().isNotEmpty) 'notes': notes!.trim(),
-      };
+    'sellerLabel': sellerLabel.trim(),
+    'agreedPrice': agreedPrice,
+    'qualityNotes': qualityNotes.trim(),
+    'deliveryCharge': deliveryCharge,
+    'status': status.wire,
+    'lines': lines.map((l) => l.toJson()).toList(),
+    'createdAt': createdAt.toIso8601String(),
+    if (receivedAt != null) 'receivedAt': receivedAt!.toIso8601String(),
+    if (countedAt != null) 'countedAt': countedAt!.toIso8601String(),
+    if (pricedAt != null) 'pricedAt': pricedAt!.toIso8601String(),
+    if (completedAt != null) 'completedAt': completedAt!.toIso8601String(),
+    if (notes != null && notes!.trim().isNotEmpty) 'notes': notes!.trim(),
+  };
 
   BulkShipment copyWith({
     String? sellerLabel,

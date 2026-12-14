@@ -30,14 +30,14 @@ class BulkShipmentLine {
   final bool extraFind;
 
   Map<String, dynamic> toJson() => {
-        'name': name,
-        if (expectedQty != null) 'expectedQty': expectedQty,
-        if (actualQty != null) 'actualQty': actualQty,
-        if (listPrice != null) 'listPrice': listPrice,
-        if (unitCost != null) 'unitCost': unitCost,
-        if (imagePath != null) 'imagePath': imagePath,
-        if (extraFind) 'extraFind': true,
-      };
+    'name': name,
+    if (expectedQty != null) 'expectedQty': expectedQty,
+    if (actualQty != null) 'actualQty': actualQty,
+    if (listPrice != null) 'listPrice': listPrice,
+    if (unitCost != null) 'unitCost': unitCost,
+    if (imagePath != null) 'imagePath': imagePath,
+    if (extraFind) 'extraFind': true,
+  };
 
   static BulkShipmentLine fromJson(Map<String, dynamic> json) {
     return BulkShipmentLine(

@@ -1,15 +1,14 @@
-import 'package:flutter/material.dart';
+import 'package:shop/ui/shop_ui.dart';
 import 'package:flutter/services.dart';
 
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:shop/business/bulk_order_draft_cubit.dart';
-import 'package:shop/business/shop_cubit.dart';
+import 'package:flutter_pod/flutter_pod.dart';
+import 'package:shop/business/shop_pods.dart';
+
 import '../../models/bulk_shipment_model.dart';
 import '../../../repositories/item_photo_store.dart';
 import '../../ui/format.dart';
 import '../../ui/item_photo.dart';
 import '../../ui/spacing.dart';
-import '../design/metro.dart';
 import '../widgets/bulk/bulk_ui.dart';
 
 class BulkPriceScreen extends StatefulWidget {
@@ -31,7 +30,7 @@ class BulkPriceScreen extends StatefulWidget {
     String shipmentId, {
     bool readOnly = false,
   }) {
-    return metroRoute(
+    return ShopPageRoute(
       context: context,
       builder: (_) => BulkPriceScreen(
         shipmentId: shipmentId,
@@ -50,40 +49,44 @@ class _BulkPriceScreenState extends State<BulkPriceScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context.read<ShopCubit>().prepareBulkPriceDraft(
+      context
+          .read(shopCubitPod.notifier)
+          .prepareBulkPriceDraft(
             widget.shipmentId,
-            context.read<BulkOrderDraftCubit>(),
+            context.read(bulkOrderDraftCubitPod.notifier),
           );
     });
   }
 
   double _defaultCost(BuildContext context) {
-    for (final b in context.watch<ShopCubit>().state.bulkShipments) {
+    for (final b in context.watch(shopCubitPod).bulkShipments) {
       if (b.id == widget.shipmentId) return b.defaultUnitCost;
     }
     return 0;
   }
 
   Future<void> _save(BuildContext context) async {
-    await context.read<ShopCubit>().saveBulkPriced(
+    await context
+        .read(shopCubitPod.notifier)
+        .saveBulkPriced(
           widget.shipmentId,
-          context.read<BulkOrderDraftCubit>(),
+          context.read(bulkOrderDraftCubitPod.notifier),
         );
     if (!context.mounted) return;
-    if (context.read<BulkOrderDraftCubit>().state.error != null) return;
+    if (context.read(bulkOrderDraftCubitPod).error != null) return;
     if (widget.onStepCompleted != null) {
       widget.onStepCompleted!();
     } else {
       Navigator.pop(context);
     }
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Listing prices saved')),
+    ShopScaffoldMessenger.of(context).showSnackBar(
+      const ShopSnackBar(content: Text('Listing prices saved')),
     );
   }
 
   BulkShipmentStatus _bulkStatus(BuildContext context) {
-    for (final b in context.watch<ShopCubit>().state.bulkShipments) {
+    for (final b in context.watch(shopCubitPod).bulkShipments) {
       if (b.id == widget.shipmentId) return b.status;
     }
     return BulkShipmentStatus.counted;
@@ -91,7 +94,7 @@ class _BulkPriceScreenState extends State<BulkPriceScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final draft = context.watch<BulkOrderDraftCubit>().state;
+    final draft = context.watch(bulkOrderDraftCubitPod);
     final defaultCost = _defaultCost(context);
     final status = _bulkStatus(context);
     return BulkFlowScaffold(
@@ -107,7 +110,7 @@ class _BulkPriceScreenState extends State<BulkPriceScreen> {
         BulkStepContextHeader(status: status, stepIndex: 3),
         if (!widget.readOnly) ...[
           BulkIntroText(
-            'Your blended cost is about ${formatMoney(defaultCost)} per unit '
+            'Your blended cost is about ${Format.money(defaultCost)} per unit '
             '(lot + delivery ÷ total units). Set list prices — you can still '
             'negotiate at sale time.',
           ),
@@ -188,7 +191,9 @@ class _PriceRowState extends State<_PriceRow> {
   void _push(BuildContext context) {
     final parsed = double.tryParse(_price.text.trim());
     if (parsed == null) return;
-    context.read<BulkOrderDraftCubit>().updatePricedLine(
+    context
+        .read(bulkOrderDraftCubitPod.notifier)
+        .updatePricedLine(
           index: widget.index,
           listPrice: parsed,
           unitCost: widget.unitCost,
@@ -204,7 +209,7 @@ class _PriceRowState extends State<_PriceRow> {
   }
 
   Widget _photoSlot(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = ShopTheme.of(context).colorScheme;
 
     final photo = ItemPhoto(
       imagePath: _image,
@@ -217,31 +222,27 @@ class _PriceRowState extends State<_PriceRow> {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.zero,
           border: Border.all(color: scheme.outlineVariant),
-          color: MetroTheme.of(context).surfaceColor,
+          color: ShopTheme.of(context).colors.surface,
         ),
         child: Icon(
-          Icons.add_a_photo_outlined,
+          ShopIcons.add_a_photo_outlined,
           size: 26,
-          color: MetroColors.cyan,
+          color: ShopColors.cyan,
         ),
       ),
     );
 
     if (widget.readOnly) return photo;
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () => _photo(context),
-        borderRadius: BorderRadius.zero,
-        child: photo,
-      ),
+    return ShopTap(
+      onTap: () => _photo(context),
+      child: photo,
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = ShopTheme.of(context);
     final scheme = theme.colorScheme;
     final price = widget.listPrice ?? double.tryParse(_price.text.trim());
 
@@ -259,7 +260,7 @@ class _PriceRowState extends State<_PriceRow> {
                 ),
               ),
               Text(
-                '${widget.qty} units · cost ${formatMoney(widget.unitCost)}',
+                '${widget.qty} units · cost ${Format.money(widget.unitCost)}',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
@@ -268,7 +269,7 @@ class _PriceRowState extends State<_PriceRow> {
               if (widget.readOnly)
                 Text(
                   price != null && price > 0
-                      ? 'List ${formatMoney(price)}'
+                      ? 'List ${Format.money(price)}'
                       : 'No list price',
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
@@ -276,11 +277,12 @@ class _PriceRowState extends State<_PriceRow> {
                   ),
                 )
               else
-                MetroTextField(
+                ShopTextField(
                   controller: _price,
                   label: const Text('List price'),
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   inputFormatters: [
                     FilteringTextInputFormatter.allow(RegExp(r'[\d.]')),
                   ],

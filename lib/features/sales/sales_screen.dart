@@ -1,11 +1,11 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter/material.dart';
-import 'package:shop/business/shop_cubit.dart';
+import 'package:flutter_pod/flutter_pod.dart';
+import 'package:shop/business/shop_pods.dart';
+import 'package:shop/ui/shop_ui.dart';
 
 import '../../models/sale_model.dart';
 import '../../ui/format.dart';
 import '../../ui/spacing.dart';
-import '../design/metro.dart';
+import '../widgets/app_back_button.dart';
 import '../widgets/empty_views.dart';
 import '../widgets/sales_summary_card.dart';
 import '../widgets/search_field.dart';
@@ -25,14 +25,15 @@ class _SalesScreenState extends State<SalesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final subtle = MetroTheme.of(context).colors.mutedForeground;
-    final allSales = context.watch<ShopCubit>().state.sales;
+    final theme = ShopTheme.of(context);
+    final subtle = ShopTheme.of(context).colors.mutedForeground;
+    final allSales = context.watch(shopCubitPod).sales;
     final filtered = _applyFilters(allSales);
     final groups = _groupByDay(filtered);
 
-    return MetroRefresh(
-      onRefresh: () => context.read<ShopCubit>().refreshInventoryFlow(),
+    return ShopRefreshIndicator(
+      onRefresh: () =>
+          context.read(shopCubitPod.notifier).refreshInventoryFlow(),
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(
           parent: BouncingScrollPhysics(),
@@ -53,30 +54,61 @@ class _SalesScreenState extends State<SalesScreen> {
                   const SizedBox(height: AppSpacing.lg),
                   SearchField(
                     query: _query,
-                    onChanged: (value) =>
-                        setState(() => _query = value.trim()),
+                    onChanged: (value) => setState(() => _query = value.trim()),
                     hintText: 'search sales by item\u2026',
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  MetroPivotBar<_SalesFilter>(
-                    selected: _filter,
-                    onSelected: (value) => setState(() => _filter = value),
-                    options: const [
-                      MetroPivotOption(
-                        value: _SalesFilter.all,
-                        label: 'all',
-                        icon: Icons.history,
-                      ),
-                      MetroPivotOption(
-                        value: _SalesFilter.today,
-                        label: 'today',
-                        icon: Icons.today_outlined,
-                      ),
-                      MetroPivotOption(
-                        value: _SalesFilter.week,
-                        label: '7 days',
-                        icon: Icons.date_range_outlined,
-                      ),
+                  Row(
+                    children: [
+                      for (final (value, label, icon) in [
+                        (_SalesFilter.all, 'all', ShopIcons.history),
+                        (_SalesFilter.today, 'today', ShopIcons.today_outlined),
+                        (
+                          _SalesFilter.week,
+                          '7 days',
+                          ShopIcons.date_range_outlined,
+                        ),
+                      ])
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(
+                              right: ShopSpacing.xs,
+                            ),
+                            child: value == _filter
+                                ? ShopButton.accent(
+                                    onPressed: () =>
+                                        setState(() => _filter = value),
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(icon, size: 18),
+                                        const SizedBox(
+                                          width: ShopSpacing.xxs,
+                                        ),
+                                        Text(label),
+                                      ],
+                                    ),
+                                  )
+                                : ShopButton(
+                                    onPressed: () =>
+                                        setState(() => _filter = value),
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(icon, size: 18),
+                                        const SizedBox(
+                                          width: ShopSpacing.xxs,
+                                        ),
+                                        Text(label),
+                                      ],
+                                    ),
+                                  ),
+                          ),
+                        ),
                     ],
                   ),
                   if (allSales.isNotEmpty) ...[
@@ -174,7 +206,7 @@ class _SalesScreenState extends State<SalesScreen> {
     final order = <String>[];
 
     for (final sale in sales) {
-      final label = formatSaleDayHeading(sale.soldAt, now);
+      final label = Format.saleDayHeading(sale.soldAt, now);
       if (!map.containsKey(label)) {
         map[label] = [];
         order.add(label);
@@ -217,8 +249,8 @@ class _DaySectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final subtle = MetroTheme.of(context).colors.mutedForeground;
+    final theme = ShopTheme.of(context);
+    final subtle = ShopTheme.of(context).colors.mutedForeground;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -234,13 +266,13 @@ class _DaySectionHeader extends StatelessWidget {
           ),
         ),
         Text(
-          formatMoney(dayTotal),
+          Format.money(dayTotal),
           style: theme.textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.w600,
-            color: MetroColors.cyan,
+            color: ShopColors.cyan,
           ),
         ),
-        const SizedBox(width: MetroSpacing.xs),
+        const SizedBox(width: ShopSpacing.xs),
         Text(
           '· $saleCount',
           style: theme.textTheme.bodySmall?.copyWith(color: subtle),
@@ -257,30 +289,35 @@ class _SaleTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final subtle = MetroTheme.of(context).colors.mutedForeground;
+    final theme = ShopTheme.of(context);
+    final subtle = ShopTheme.of(context).colors.mutedForeground;
     final profit = sale.profit;
     final hasDiscount = sale.lines.any(
       (l) => l.listPrice > 0 && l.unitPrice < l.listPrice - 0.001,
     );
 
-    return MetroListRow(
-      onTap: () => Navigator.of(context).push(
-        metroRoute(context: context, builder: (_) => SaleDetailScreen(sale: sale)),
+    return ShopListTile(
+      onPressed: () => Navigator.of(context).push(
+        ShopPageRoute(
+          context: context,
+          builder: (_) => SaleDetailScreen(sale: sale),
+        ),
       ),
-      leading: Icon(Icons.shopping_bag_outlined, size: 22, color: subtle),
-      title: sale.headline,
-      subtitle: [
-        if (sale.isMultiItem)
-          sale.lines.map((l) => '${l.itemName} ×${l.quantity}').join(' · '),
-        formatSaleClock(sale.soldAt),
-      ].whereType<String>().where((s) => s.isNotEmpty).join('\n'),
+      leading: Icon(ShopIcons.shopping_bag_outlined, size: 22, color: subtle),
+      title: Text(sale.headline),
+      subtitle: Text(
+        [
+          if (sale.isMultiItem)
+            sale.lines.map((l) => '${l.itemName} ×${l.quantity}').join(' · '),
+          Format.saleClock(sale.soldAt),
+        ].whereType<String>().where((s) => s.isNotEmpty).join('\n'),
+      ),
       trailing: Column(
         crossAxisAlignment: CrossAxisAlignment.end,
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            formatMoney(sale.total),
+            Format.money(sale.total),
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w600,
             ),
@@ -289,28 +326,57 @@ class _SaleTile extends StatelessWidget {
           Text(
             sale.isMultiItem
                 ? '${sale.lineCount} lines · ${sale.quantity} units'
-                : '×${sale.quantity} · ${formatMoney(sale.unitPrice)}',
+                : '×${sale.quantity} · ${Format.money(sale.unitPrice)}',
             style: theme.textTheme.labelMedium?.copyWith(color: subtle),
           ),
           if (hasDiscount || profit != null) ...[
-            const SizedBox(height: MetroSpacing.xxs),
+            const SizedBox(height: ShopSpacing.xxs),
             Wrap(
-              spacing: MetroSpacing.xs,
+              spacing: ShopSpacing.xs,
               runSpacing: 2,
               alignment: WrapAlignment.end,
               children: [
                 if (hasDiscount)
-                  const MetroTag.inline(
-                    icon: Icons.local_offer_outlined,
-                    label: 'below list',
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        ShopIcons.local_offer_outlined,
+                        size: 14,
+                        color: subtle,
+                      ),
+                      const SizedBox(width: ShopSpacing.xxs),
+                      Text(
+                        'below list',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: subtle,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                   ),
                 if (profit != null)
-                  MetroTag.inline(
-                    icon: Icons.trending_up,
-                    label:
-                        '${profit >= 0 ? '+' : ''}${formatMoney(profit)}',
-                    accent: profit >= 0,
-                    danger: profit < 0,
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        ShopIcons.trending_up,
+                        size: 14,
+                        color: profit >= 0
+                            ? ShopTheme.of(context).colors.accent
+                            : ShopTheme.of(context).colors.error,
+                      ),
+                      const SizedBox(width: ShopSpacing.xxs),
+                      Text(
+                        '${profit >= 0 ? '+' : ''}${Format.money(profit)}',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: profit >= 0
+                              ? ShopTheme.of(context).colors.accent
+                              : ShopTheme.of(context).colors.error,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                   ),
               ],
             ),
@@ -319,7 +385,6 @@ class _SaleTile extends StatelessWidget {
       ),
     );
   }
-
 }
 
 class SaleDetailScreen extends StatelessWidget {
@@ -329,14 +394,20 @@ class SaleDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = ShopTheme.of(context);
     final profit = sale.profit;
     final title = (sale.isMultiItem ? 'multi-item sale' : sale.headline)
         .toLowerCase();
 
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: ListView(
+    return ShopPage(
+      title: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: ShopSpacing.lg),
+        child: Text(title),
+      ),
+      padding: EdgeInsets.zero,
+      scrollable: false,
+      leading: const AppBackButton(),
+      child: ListView(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.xl,
           AppSpacing.lg,
@@ -350,7 +421,7 @@ class SaleDetailScreen extends StatelessWidget {
               (l) => _DetailRow(
                 label: l.itemName.toLowerCase(),
                 value:
-                    '×${l.quantity} @ ${formatMoney(l.unitPrice)} = ${formatMoney(l.total)}',
+                    '×${l.quantity} @ ${Format.money(l.unitPrice)} = ${Format.money(l.total)}',
               ),
             )
           else ...[
@@ -360,21 +431,21 @@ class SaleDetailScreen extends StatelessWidget {
             ),
             _DetailRow(
               label: 'unit price',
-              value: formatMoney(sale.unitPrice),
+              value: Format.money(sale.unitPrice),
             ),
             if (sale.listPrice > 0)
               _DetailRow(
                 label: 'list price',
-                value: formatMoney(sale.listPrice),
+                value: Format.money(sale.listPrice),
               ),
           ],
-          _DetailRow(label: 'total', value: formatMoney(sale.total)),
+          _DetailRow(label: 'total', value: Format.money(sale.total)),
           if (profit != null)
             _DetailRow(
               label: 'est. profit',
-              value: formatMoney(profit),
+              value: Format.money(profit),
               valueColor: profit >= 0
-                  ? MetroColors.cyan
+                  ? ShopColors.cyan
                   : theme.colorScheme.error,
             ),
         ],
@@ -396,8 +467,8 @@ class _DetailRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final subtle = MetroTheme.of(context).colors.mutedForeground;
+    final theme = ShopTheme.of(context);
+    final subtle = ShopTheme.of(context).colors.mutedForeground;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
@@ -425,8 +496,8 @@ class _DetailRow extends StatelessWidget {
 class _SalesEmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final subtle = MetroTheme.of(context).colors.mutedForeground;
+    final theme = ShopTheme.of(context);
+    final subtle = ShopTheme.of(context).colors.mutedForeground;
 
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.xxl),
@@ -434,7 +505,7 @@ class _SalesEmptyState extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           EmptyStateBadge(
-            icon: Icons.receipt_long_outlined,
+            icon: ShopIcons.receipt_long_outlined,
             color: subtle,
           ),
           const SizedBox(height: AppSpacing.xl),
@@ -464,8 +535,8 @@ class _NoMatchingSales extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final subtle = MetroTheme.of(context).colors.mutedForeground;
+    final theme = ShopTheme.of(context);
+    final subtle = ShopTheme.of(context).colors.mutedForeground;
 
     return Center(
       child: Padding(
@@ -474,7 +545,7 @@ class _NoMatchingSales extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             EmptyStateBadge(
-              icon: Icons.filter_alt_off_outlined,
+              icon: ShopIcons.filter_alt_off_outlined,
               color: subtle,
             ),
             const SizedBox(height: AppSpacing.xl),
@@ -491,7 +562,7 @@ class _NoMatchingSales extends StatelessWidget {
               style: theme.textTheme.bodyMedium?.copyWith(color: subtle),
             ),
             const SizedBox(height: AppSpacing.xl),
-            OutlinedButton(
+            ShopButton(
               onPressed: onClear,
               child: const Text('reset filters'),
             ),

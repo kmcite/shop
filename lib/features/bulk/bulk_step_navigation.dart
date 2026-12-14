@@ -1,6 +1,6 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter/material.dart';
-import 'package:shop/business/shop_cubit.dart';
+import 'package:flutter_pod/flutter_pod.dart';
+import 'package:shop/business/shop_pods.dart';
+import 'package:shop/ui/shop_ui.dart';
 
 import '../../models/bulk_shipment_model.dart';
 import 'bulk_step_access.dart';
@@ -12,7 +12,9 @@ void openBulkTimelineStep(
   required int stepIndex,
 }) {
   if (stepIndex < 0 || stepIndex >= BulkStepAccess.stepCount) return;
-  context.read<ShopCubit>().openBulkShipment(
+  context
+      .read(shopCubitPod.notifier)
+      .openBulkShipment(
         shipmentId,
         initialStep: stepIndex,
       );

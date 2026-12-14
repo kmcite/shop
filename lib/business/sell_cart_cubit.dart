@@ -1,4 +1,4 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:bloc_pod/bloc_pod.dart';
 
 import '../models/sell_cart_line_model.dart';
 import '../models/shop_item_model.dart';
